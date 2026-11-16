@@ -127,6 +127,8 @@ public class Paralysis extends SpellRay {
 
 	@SubscribeEvent
 	public static void onPotionAddedEvent(PotionEvent.PotionAddedEvent event) {
+		// These events fire for every potion, not just paralysis
+		if (event.getPotionEffect().getPotion() != WizardryPotions.paralysis) return;
 		if (event.getEntityLiving() instanceof EntityPlayer) {
 			EntityPlayer player = (EntityPlayer)event.getEntityLiving();
 			WizardData data = WizardData.get(player);
@@ -142,7 +144,8 @@ public class Paralysis extends SpellRay {
 
 	@SubscribeEvent
 	public static void onPotionExpiryEvent(PotionEvent.PotionExpiryEvent event) {
-		if (event.getEntityLiving() instanceof EntityLiving) {
+		if (event.getPotionEffect() != null && event.getPotionEffect().getPotion() == WizardryPotions.paralysis
+				&& event.getEntityLiving() instanceof EntityLiving) {
 			//Enables the entity's AI when paralysis expires
 			((EntityLiving)event.getEntityLiving()).setNoAI(false);
 		}
@@ -150,7 +153,7 @@ public class Paralysis extends SpellRay {
 
 	@SubscribeEvent
 	public static void onPotionRemoveEvent(PotionEvent.PotionRemoveEvent event) {
-		if (event.getEntityLiving() instanceof EntityLiving) {
+		if (event.getPotion() == WizardryPotions.paralysis && event.getEntityLiving() instanceof EntityLiving) {
 			//Enables the entity's AI when paralysis is removed
 			((EntityLiving)event.getEntityLiving()).setNoAI(false);
 		}
