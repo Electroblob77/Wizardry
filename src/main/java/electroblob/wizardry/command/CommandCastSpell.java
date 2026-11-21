@@ -10,6 +10,9 @@ import electroblob.wizardry.packet.WizardryPacketHandler;
 import electroblob.wizardry.spell.Spell;
 import electroblob.wizardry.util.SpellModifiers;
 import net.minecraft.command.*;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.nbt.NBTException;
@@ -24,6 +27,7 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
+import org.apache.commons.lang3.ArrayUtils;
 
 import java.util.List;
 
@@ -62,7 +66,10 @@ public class CommandCastSpell extends CommandBase {
 		case 1:
 			return getListOfStringsMatchingLastWord(arguments, Spell.getSpellNames());
 		case 2:
-			return getListOfStringsMatchingLastWord(arguments, server.getOnlinePlayerNames());
+			// Player names are suggested directly; entity selectors (e.g. @e[type=...]) must be typed manually
+			// but are also accepted, allowing the spell to be cast as a mob rather than a player.
+			return getListOfStringsMatchingLastWord(arguments,
+					ArrayUtils.addAll(server.getOnlinePlayerNames(), "@a", "@e", "@p", "@r", "@s"));
 		}
 		return super.getTabCompletions(server, sender, arguments, pos);
 	}
@@ -79,6 +86,9 @@ public class CommandCastSpell extends CommandBase {
 			int i = 0;
 
 			EntityPlayerMP caster = null;
+			// Generic non-player caster (e.g. a mob targeted with an @e selector). Spells cast this way use the
+			// caster's current AI attack target to determine their aim, exactly as when NPCs cast spells normally.
+			EntityLiving nonPlayerCaster = null;
 			Vec3d origin = null;
 			EnumFacing direction = null;
 
@@ -111,22 +121,35 @@ public class CommandCastSpell extends CommandBase {
 
 			}else if(i < arguments.length){
 				try{
-					// If the second argument is a player and is not the player that gave the command, the spell is cast
-					// as the given player rather than the command sender, and there is a different chat readout.
-					EntityPlayerMP entityplayermp = getPlayer(server, sender, arguments[i++]);
-					if(caster != entityplayermp){
+					// Resolves the next argument as an entity selector (e.g. a player name, @a, @p, @r or @e[...]),
+					// rather than just a player, so the spell can also be cast as an arbitrary mob.
+					Entity entity = getEntity(server, sender, arguments[i++], Entity.class);
+
+					if(entity instanceof EntityPlayerMP){
+						// If the second argument is a player and is not the player that gave the command, the spell is
+						// cast as the given player rather than the command sender, and there is a different chat readout.
+						EntityPlayerMP entityplayermp = (EntityPlayerMP)entity;
+						if(caster != entityplayermp){
+							castAsOtherPlayer = true;
+							caster = entityplayermp;
+						}
+					}else if(entity instanceof EntityLiving){
+						// Casting as a non-player mob; the player-based casting branch is not used for this.
+						caster = null;
 						castAsOtherPlayer = true;
-						caster = entityplayermp;
+						nonPlayerCaster = (EntityLiving)entity;
+					}else{
+						throw new CommandException("commands." + Wizardry.MODID + ":cast.invalid_caster", entity.getName());
 					}
-				}catch (PlayerNotFoundException exception){
-					// If no player was found, rather than give an error it simply assumes the player was unspecified.
+				}catch (EntityNotFoundException exception){
+					// If no entity was found, rather than give an error it simply assumes the caster was unspecified.
 					i--;
 				}
 			}
 
-			// If, after this point, the player is still null, the sender must be a command block or the console and the
-			// player must not have been specified, meaning an exception should be thrown.
-			if(caster == null && origin == null)
+			// If, after this point, neither caster is set, the sender must be a command block or the console and the
+			// caster must not have been specified, meaning an exception should be thrown.
+			if(caster == null && nonPlayerCaster == null && origin == null)
 				throw new PlayerNotFoundException("commands." + Wizardry.MODID + ":cast.origin_not_specified");
 
 			int duration = DEFAULT_CASTING_DURATION;
@@ -229,6 +252,40 @@ public class CommandCastSpell extends CommandBase {
 
 						return;
 					}
+				}
+
+			}else if(nonPlayerCaster != null){ // Entity-based (casting as a mob rather than a player)
+
+				if(spell.isContinuous){
+					throw new CommandException("commands." + Wizardry.MODID + ":cast.continuous_entity_unsupported",
+							spell.getNameForTranslationFormatted());
+				}
+
+				// If anything stops the spell working at this point, nothing else happens.
+				if(MinecraftForge.EVENT_BUS.post(new SpellCastEvent.Pre(Source.COMMAND, spell, nonPlayerCaster, modifiers))){
+					if(server.sendCommandFeedback()) displayFailMessage(sender, spell);
+					return;
+				}
+
+				// Mirrors the way NPCs cast spells normally (see EntityAIAttackSpell): the caster's current AI
+				// attack target is used to aim the spell, since non-player entities have no meaningful 'look vector'
+				// based casting method. If the entity has no attack target, this simply fails like any other spell
+				// that can't be cast under the current conditions.
+				EntityLivingBase target = nonPlayerCaster.getAttackTarget();
+
+				if(spell.cast(nonPlayerCaster.world, nonPlayerCaster, EnumHand.MAIN_HAND, 0, target, modifiers)){
+
+					MinecraftForge.EVENT_BUS.post(new SpellCastEvent.Post(Source.COMMAND, spell, nonPlayerCaster, modifiers));
+
+					// Unlike player-based casting, no packet is sent here: PacketCastSpell is specifically for
+					// replicating item-use actions on the client and only supports player casters.
+
+					if(server.sendCommandFeedback()){
+						sender.sendMessage(new TextComponentTranslation("commands." + Wizardry.MODID + ":cast.success_remote",
+								spell.getNameForTranslationFormatted(), nonPlayerCaster.getName()));
+					}
+
+					return;
 				}
 
 			}else{ // Player-based

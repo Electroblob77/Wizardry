@@ -1471,7 +1471,7 @@ death.attack.radiant_indirect_wizardry_magic=%1$s was killed by %2$s using radia
 
 soundCategory.ebwizardry_spells=Spells
 
-commands.ebwizardry\:cast.usage=/%1$s <spell> [player | x y z direction] [duration] [modifiers]
+commands.ebwizardry\:cast.usage=/%1$s <spell> [player | entity | x y z direction] [duration] [modifiers]
 commands.ebwizardry\:cast.success=Successfully cast %s
 commands.ebwizardry\:cast.success_continuous=Successfully cast %s for %s seconds
 commands.ebwizardry\:cast.success_remote=Successfully cast %s as %s
@@ -1484,6 +1484,8 @@ commands.ebwizardry\:cast.invalid_direction=Invalid direction: %1$s (valid direc
 commands.ebwizardry\:cast.tag_error=Data tag parsing failed\: %s
 commands.ebwizardry\:cast.origin_not_specified=You must specify a player or location to cast the spell from
 commands.ebwizardry\:cast.duration_not_specified=You must specify a duration for this spell
+commands.ebwizardry\:cast.invalid_caster=%1$s cannot cast spells
+commands.ebwizardry\:cast.continuous_entity_unsupported=Continuous spells cannot be cast as a non-player entity
 
 commands.ebwizardry\:ally.usage=/%1$s <player> [player]
 commands.ebwizardry\:ally.addally=%1$s has been added to %2$s's list of allies
