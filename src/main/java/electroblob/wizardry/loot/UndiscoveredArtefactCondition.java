@@ -22,22 +22,27 @@ import java.util.Random;
  * {@code undiscovered_bias} parameter, which does the same thing for spell books and scrolls). Unlike spells,
  * artefacts don't have a central registry or per-player discovery tracking, so this piggybacks on the
  * {@code ebwizardry:all_artefacts} advancement's criteria (one per artefact) to work out whether the given artefact
- * has already been obtained.
+ * has already been obtained - see {@link electroblob.wizardry.advancement.ArtefactAdvancementExtender} for how
+ * addon artefacts end up with a criterion there too.
  * <p></p>
  * This is a condition rather than a loot function because, unlike spell books and scrolls, each artefact is already
  * a distinct item occupying its own loot table entry; this condition is therefore applied to each individual
  * artefact entry and references that same artefact explicitly, rather than picking from a pool of candidates.
  * <p></p>
- * Addon-injected artefact entries are unaffected unless they add this condition themselves, since it has to be
- * added per-entry.
+ * Rather than needing to be authored by hand on every entry, this is added automatically to every item entry
+ * (core or addon-injected) in wizardry's artefact subset loot tables - see {@link electroblob.wizardry.registry.WizardryLoot}.
  *
  * @author WinDanesz
- * @since Wizardry 4.3.20 (fork)
+ * @since Wizardry 4.3.20
  */
 public class UndiscoveredArtefactCondition implements LootCondition {
 
 	private final String artefact;
 	private final float bias;
+
+	public UndiscoveredArtefactCondition(Item artefact, float bias){
+		this(artefact.getRegistryName().toString(), bias);
+	}
 
 	public UndiscoveredArtefactCondition(String artefact, float bias){
 		this.artefact = artefact;
@@ -70,8 +75,8 @@ public class UndiscoveredArtefactCondition implements LootCondition {
 
 	/** Returns whether the given player has already obtained the given artefact, using the per-artefact criteria
 	 * of the {@code ebwizardry:all_artefacts} advancement as a (imperfect but low-maintenance) stand-in for proper
-	 * discovery tracking. Artefacts with no corresponding criterion (e.g. from addons that haven't registered one)
-	 * are treated as not yet obtained, so they're never penalised by this condition. */
+	 * discovery tracking. Artefacts with no corresponding criterion are treated as not yet obtained, so they're
+	 * never penalised by this condition. */
 	private static boolean hasBeenObtained(EntityPlayerMP player, Item item){
 
 		Advancement advancement = player.getServer().getAdvancementManager()
@@ -79,9 +84,15 @@ public class UndiscoveredArtefactCondition implements LootCondition {
 
 		if(advancement == null) return false;
 
+		// Wizardry's own artefacts are keyed by their bare registry path (see all_artefacts.json); artefacts added
+		// at runtime by ArtefactAdvancementExtender (addon artefacts) are keyed by their full registry name instead,
+		// to avoid clashing with each other or with wizardry's own criteria
 		String criterion = item.getRegistryName().getPath();
 
-		if(!advancement.getCriteria().containsKey(criterion)) return false;
+		if(!advancement.getCriteria().containsKey(criterion)){
+			criterion = item.getRegistryName().toString();
+			if(!advancement.getCriteria().containsKey(criterion)) return false;
+		}
 
 		return player.getAdvancements().getProgress(advancement).getCriterionProgress(criterion).isObtained();
 	}

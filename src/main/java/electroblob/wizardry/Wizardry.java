@@ -1,5 +1,6 @@
 package electroblob.wizardry;
 
+import electroblob.wizardry.advancement.ArtefactAdvancementExtender;
 import electroblob.wizardry.block.BlockBookshelf;
 import electroblob.wizardry.command.CommandCastSpell;
 import electroblob.wizardry.command.CommandDiscoverSpell;
@@ -217,6 +218,7 @@ public class Wizardry {
 		event.registerServerCommand(new CommandSetAlly());
 		event.registerServerCommand(new CommandViewAllies());
 		event.registerServerCommand(new CommandDiscoverSpell());
+		ArtefactAdvancementExtender.extend(event);
 	}
 
 	@SubscribeEvent

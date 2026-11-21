@@ -22,11 +22,15 @@ import net.minecraft.world.storage.loot.functions.LootFunction;
 import net.minecraft.world.storage.loot.functions.LootFunctionManager;
 import net.minecraftforge.event.LootTableLoadEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import org.apache.commons.lang3.ArrayUtils;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -48,6 +52,14 @@ public final class WizardryLoot {
 
 	private static final ResourceLocation MOB_ADDITIONS_LOOT_TABLE = new ResourceLocation(Wizardry.MODID, "entities/mob_additions");
 	private static final ResourceLocation EVIL_WIZARD_LOOT_TABLE = new ResourceLocation(Wizardry.MODID, "entities/evil_wizard");
+
+	private static final ResourceLocation UNCOMMON_ARTEFACTS_TABLE = new ResourceLocation(Wizardry.MODID, "subsets/uncommon_artefacts");
+	private static final ResourceLocation RARE_ARTEFACTS_TABLE = new ResourceLocation(Wizardry.MODID, "subsets/rare_artefacts");
+	private static final ResourceLocation EPIC_ARTEFACTS_TABLE = new ResourceLocation(Wizardry.MODID, "subsets/epic_artefacts");
+
+	/** The bias applied by the undiscovered_bias condition automatically added to every artefact entry - see
+	 * {@link #onArtefactPoolLoaded(LootTableLoadEvent)}. */
+	private static final float ARTEFACT_UNDISCOVERED_BIAS = 0.3f;
 
 	private WizardryLoot(){} // No instances!
 
@@ -150,6 +162,48 @@ public final class WizardryLoot {
 			addAdditionalSpellBookEntries(event.getTable().getPool("wizardry"));
 		}else if(event.getName().equals(EVIL_WIZARD_LOOT_TABLE)){
 			addAdditionalSpellBookEntries(event.getTable().getPool("rare"));
+		}
+	}
+
+	/** Adds an {@link UndiscoveredArtefactCondition} to every item entry in wizardry's three artefact subset
+	 * loot tables, biasing them away from artefacts the player already has. Runs at {@link EventPriority#LOWEST}
+	 * so that it fires after addons (AncientSpellcraft, WizardryUtils, etc.) have injected their own artefact
+	 * entries into the same pools, meaning this covers addon artefacts too without them having to do anything. */
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public static void onArtefactPoolLoaded(LootTableLoadEvent event){
+
+		String poolName;
+
+		if(event.getName().equals(UNCOMMON_ARTEFACTS_TABLE)) poolName = "uncommon_artefacts";
+		else if(event.getName().equals(RARE_ARTEFACTS_TABLE)) poolName = "rare_artefacts";
+		else if(event.getName().equals(EPIC_ARTEFACTS_TABLE)) poolName = "epic_artefacts";
+		else return;
+
+		LootPool pool = event.getTable().getPool(poolName);
+		if(pool == null) return;
+
+		List<LootEntry> entries = ObfuscationReflectionHelper.getPrivateValue(LootPool.class, pool, "field_186453_a");
+
+		for(int i = 0; i < entries.size(); i++){
+
+			LootEntry entry = entries.get(i);
+			if(!(entry instanceof LootEntryItem)) continue;
+
+			LootCondition[] conditions = ObfuscationReflectionHelper.getPrivateValue(LootEntry.class, entry, "field_186366_e");
+
+			// Don't stack another one on if this entry already has one (e.g. a resource reload, or an addon that
+			// opted in by hand in its own loot table)
+			if(Arrays.stream(conditions).anyMatch(c -> c instanceof UndiscoveredArtefactCondition)) continue;
+
+			Item item = ObfuscationReflectionHelper.getPrivateValue(LootEntryItem.class, (LootEntryItem)entry, "field_186368_a");
+			LootFunction[] functions = ObfuscationReflectionHelper.getPrivateValue(LootEntryItem.class, (LootEntryItem)entry, "field_186369_b");
+			int weight = ObfuscationReflectionHelper.getPrivateValue(LootEntry.class, entry, "field_186364_c");
+			int quality = ObfuscationReflectionHelper.getPrivateValue(LootEntry.class, entry, "field_186365_d");
+
+			LootCondition[] newConditions = (LootCondition[])ArrayUtils.add(conditions,
+					new UndiscoveredArtefactCondition(item, ARTEFACT_UNDISCOVERED_BIAS));
+
+			entries.set(i, new LootEntryItem(item, weight, quality, functions, newConditions, entry.getEntryName()));
 		}
 	}
 

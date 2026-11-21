@@ -232,6 +232,10 @@ public final class Settings {
 	/** <b>[Server-only]</b> Whether evil wizards can drop spell books. Evil wizards use their own dedicated loot
 	 * table rather than the generic mob loot injection, so this is separate from {@link #injectMobDrops}. */
 	public boolean evilWizardsDropSpellBooks = true;
+	/** <b>[Server-only]</b> Whether the {@code all_artefacts} advancement's criteria are automatically extended to
+	 * include artefacts added by addons, so it can track those too. Only ever adds criteria - never changes which
+	 * artefacts are required to complete the advancement. */
+	public boolean autoExtendArtefactAdvancement = true;
 	/** <b>[Server-only]</b> The time in ticks after which recent spell casts expire and no longer count toward progression penalties. */
 	public int recentSpellExpiryTime = 1200;
 	/**
@@ -692,7 +696,14 @@ public final class Settings {
 
 		Property property;
 
+		property = config.get(ARTEFACTS_CATEGORY, "autoExtendArtefactAdvancement", true,
+				"Whether the all_artefacts advancement's criteria are automatically extended to include artefacts "
+				+ "added by addons, so it can track those too. Only ever adds criteria - never changes which "
+				+ "artefacts are required to complete the advancement.");
+		autoExtendArtefactAdvancement = property.getBoolean();
+
 		List<String> keys = new ArrayList<>();
+		keys.add("autoExtendArtefactAdvancement");
 
 		for(Item item : Item.REGISTRY){
 			if(item instanceof ItemArtefact){
