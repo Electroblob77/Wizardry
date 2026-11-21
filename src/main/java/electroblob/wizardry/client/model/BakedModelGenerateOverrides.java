@@ -127,7 +127,7 @@ public class BakedModelGenerateOverrides implements IBakedModel {
 					original.getOverrides().getOverrides().stream().map(ItemOverride::getLocation)
 							.filter(l -> l.getPath().contains(OVERRIDE_GENERATORS)).findFirst()
 							.ifPresent(l -> event.getModelRegistry().putObject(location,
-									substituteWandModel(event.getModelManager(), location, original, l)));
+									substituteWandModel(location, original, l)));
 				}
 
 			}catch(NullPointerException e){
@@ -137,11 +137,11 @@ public class BakedModelGenerateOverrides implements IBakedModel {
 	}
 
 	// We have to use ModelBakeEvent for this because we need the original model to be baked with the vanilla system
-	private static IBakedModel substituteWandModel(ModelManager modelManager, ModelResourceLocation location, IBakedModel original, ResourceLocation overrideLocation){
+	private static IBakedModel substituteWandModel(ModelResourceLocation location, IBakedModel original, ResourceLocation overrideLocation){
 
 		try {
 
-			IModel unbakedOriginal = ModelLoaderRegistry.getModel(location);
+			IModel unbakedOriginal = getUnbakedModel(location);
 			IModel referenceModel = ModelLoaderRegistry.getModel(overrideLocation);
 			ModelBlock vanillaOriginal = unbakedOriginal.asVanillaModel().orElse(null);
 			ModelBlock vanillaRefModel = referenceModel.asVanillaModel().orElse(null);
@@ -162,10 +162,24 @@ public class BakedModelGenerateOverrides implements IBakedModel {
 			}
 
 		}catch(Exception exception){
-			Wizardry.logger.error("Error baking item display override models: ", exception);
+			Wizardry.logger.error("Error baking item display override models for {}, falling back to the model without overrides: ", location, exception);
 		}
 
-		return modelManager.getMissingModel();
+		// Keep the base texture rather than showing the missing model; only the generated overrides are lost
+		return original;
+	}
+
+	// Forge caches inventory variants while loading item models, so getModel normally hits that cache. Mods that replace
+	// model loading (e.g. StellarCore's parallel loader) skip the cache, and the lookup then falls through to the
+	// blockstate loader, which throws MissingVariantException because items have no blockstate file. In that case,
+	// load models/item/<name>.json directly, which is what Forge would have resolved the variant to anyway.
+	private static IModel getUnbakedModel(ModelResourceLocation location) throws Exception {
+		try{
+			return ModelLoaderRegistry.getModel(location);
+		}catch(Exception e){
+			if(!"inventory".equals(location.getVariant())) throw e;
+			return ModelLoaderRegistry.getModel(new ResourceLocation(location.getNamespace(), "item/" + location.getPath()));
+		}
 	}
 
 }
