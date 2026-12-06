@@ -90,7 +90,8 @@ public class WizardTradeTweaksHandler {
 					if(gui.getClass() == GuiMerchant.class){
 						drawNewSpellIcon(player, result.xPos + 14, result.yPos - 17);
 					}else{
-						drawNewSpellIcon(player, result.xPos + 11, result.yPos - 3);
+						// Nothing to mark while the result slot is empty, as those GUIs show no preview
+						if(result.getHasStack()) drawNewSpellIcon(player, result.xPos + 11, result.yPos - 3);
 					}
 				}
 
