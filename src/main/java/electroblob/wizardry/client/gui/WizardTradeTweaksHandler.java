@@ -12,17 +12,18 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.ContainerMerchant;
+import net.minecraft.inventory.InventoryMerchant;
 import net.minecraft.inventory.Slot;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
 import net.minecraftforge.client.event.GuiContainerEvent;
-import net.minecraftforge.client.event.GuiOpenEvent;
-import net.minecraftforge.client.event.GuiScreenEvent.ActionPerformedEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
-import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
+
+import java.lang.reflect.Field;
 
 @EventBusSubscriber(Side.CLIENT)
 public class WizardTradeTweaksHandler {
@@ -36,29 +37,9 @@ public class WizardTradeTweaksHandler {
 	private static final int ANIMATION_FRAME_TIME = 2; // In ticks
 	private static final int ANIMATION_PERIOD = 40; // In frame durations
 
-	private static int tradeIndex; // Mirrors GuiMerchant#selectedMerchantRecipe (don't want to reflect into it every frame)
-
-	@SubscribeEvent(priority = EventPriority.LOWEST)
-	public static void onGuiOpenEvent(GuiOpenEvent event){
-		if(event.getGui() instanceof GuiMerchant) tradeIndex = 0;
-	}
-
-	@SubscribeEvent
-	public static void onActionPerformedPostEvent(ActionPerformedEvent.Post event){
-
-		if(event.getGui() instanceof GuiMerchant){
-
-			MerchantRecipeList recipes = ((GuiMerchant)event.getGui()).getMerchant().getRecipes(Minecraft.getMinecraft().player);
-
-			if(recipes == null) return;
-
-			if(event.getButton().id == 1){ // Next
-				tradeIndex = Math.min(tradeIndex + 1, recipes.size());
-			}else if(event.getButton().id == 2){ // Previous
-				tradeIndex = Math.max(tradeIndex - 1, 0);
-			}
-		}
-	}
+	/** Reflected into {@link InventoryMerchant}{@code #currentRecipeIndex}, which trade GUIs that replace GuiMerchant
+	 * also set, unlike its next/previous buttons. */
+	private static final Field currentRecipeIndex = ObfuscationReflectionHelper.findField(InventoryMerchant.class, "field_70473_e");
 
 	// Brute-force fix for crystals not showing up when a wizard is given a spell book in the trade GUI.
 	@SubscribeEvent
@@ -90,7 +71,9 @@ public class WizardTradeTweaksHandler {
 			// New spell indicator
 			if(gui.inventorySlots instanceof ContainerMerchant){
 
-				if(tradeIndex < trades.size()){ // Seems to happen with certain mods' GUIs
+				int tradeIndex = getTradeIndex((ContainerMerchant)gui.inventorySlots);
+
+				if(tradeIndex >= 0 && tradeIndex < trades.size()){ // Seems to happen with certain mods' GUIs
 
 					// Can't use getCurrentRecipe because that only gets updated when the correct items are given
 					MerchantRecipe recipe = trades.get(tradeIndex);
@@ -126,6 +109,14 @@ public class WizardTradeTweaksHandler {
 					}
 				}
 			}
+		}
+	}
+
+	private static int getTradeIndex(ContainerMerchant container){
+		try{
+			return currentRecipeIndex.getInt(container.getMerchantInventory());
+		}catch(IllegalAccessException e){
+			return -1;
 		}
 	}
 

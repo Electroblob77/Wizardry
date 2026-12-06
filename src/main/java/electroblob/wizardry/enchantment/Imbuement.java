@@ -28,6 +28,7 @@ import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 import java.util.Iterator;
@@ -151,15 +152,18 @@ public interface Imbuement {
 		// Villagers pick a completely random enchantment for these books (EntityVillager$ListEnchantedBookForEmeralds),
 		// bypassing isAllowedOnBooks/canApply/EnumEnchantmentType checks entirely, unlike enchanting table/anvil use.
 		// Note that IMerchant#getRecipes() returns a *copy* of the trade list (see ForgeEventFactory#listTradeOffers),
-		// so the villager's actual buyingList field has to be modified directly for the fix to take effect; both
-		// fields are only accessible here because of the access transformer (see ebwizardry_at.cfg).
+		// so the villager's actual buyingList field has to be modified directly for the fix to take effect. Both fields
+		// are reflected into, since an access transformer only applies in a dev environment that built against it.
+		// This event fires before the trade list is sent to the client, so any trade GUI receives the stripped list.
 		if(event.getContainer() instanceof ContainerMerchant){
 
-			IMerchant merchant = ((ContainerMerchant)event.getContainer()).merchant;
+			IMerchant merchant = ObfuscationReflectionHelper.getPrivateValue(ContainerMerchant.class,
+					(ContainerMerchant)event.getContainer(), "field_75178_e");
 
 			if(merchant instanceof EntityVillager){
 
-				MerchantRecipeList recipes = ((EntityVillager)merchant).buyingList;
+				MerchantRecipeList recipes = ObfuscationReflectionHelper.getPrivateValue(EntityVillager.class,
+						(EntityVillager)merchant, "field_70963_i");
 
 				if(recipes != null && recipes.removeIf(recipe -> hasIllegalEnchantment(recipe.getItemToSell()))){
 					Wizardry.logger.info("Removed illegal enchanted book trade(s) from villager");
