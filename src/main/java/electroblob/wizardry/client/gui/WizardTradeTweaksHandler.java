@@ -86,16 +86,21 @@ public class WizardTradeTweaksHandler {
 						if(Wizardry.settings.discoveryMode && !player.isCreative() && Wizardry.proxy.shouldDisplayDiscovered(spell, recipe.getItemToSell())
 								&& WizardData.get(player) != null && !WizardData.get(player).hasSpellBeenDiscovered(spell)){
 
-							int x = gui.inventorySlots.getSlot(2).xPos + 14;
-							int y = gui.inventorySlots.getSlot(2).yPos - 17;
+							Slot result = gui.inventorySlots.getSlot(2);
+							int x = result.xPos + 14;
+							// GuiMerchant's preview of the trade sits above the result slot; replacement GUIs get the result's corner
+							int y = gui.getClass() == GuiMerchant.class ? result.yPos - 17 : result.yPos - 4;
 
 							RenderHelper.enableGUIStandardItemLighting();
 							GlStateManager.color(1, 1, 1);
 							Minecraft.getMinecraft().renderEngine.bindTexture(NEW_SPELL_ICON);
+							GlStateManager.pushMatrix();
+							GlStateManager.translate(0, 0, 200); // In front of the items, behind tooltips
 
 							int frame = Math.max(player.ticksExisted / ANIMATION_FRAME_TIME % ANIMATION_PERIOD - (ANIMATION_PERIOD - ANIMATION_FRAMES), 0);
 							DrawingUtils.drawTexturedRect(x, y, 0, frame * ICON_HEIGHT, ICON_WIDTH, ICON_HEIGHT, ICON_WIDTH, ICON_HEIGHT * ANIMATION_FRAMES);
 
+							GlStateManager.popMatrix();
 							RenderHelper.disableStandardItemLighting();
 
 //						int mouseX = event.getMouseX() - gui.getGuiLeft();
