@@ -8,14 +8,11 @@ import electroblob.wizardry.spell.ImbueWeapon;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.IMerchant;
 import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.ContainerChest;
-import net.minecraft.inventory.ContainerMerchant;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemEnchantedBook;
 import net.minecraft.item.ItemStack;
@@ -27,6 +24,7 @@ import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.player.PlayerContainerEvent;
+import net.minecraftforge.event.village.MerchantTradeOffersEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
@@ -145,27 +143,26 @@ public interface Imbuement {
 	}
 
 	@SubscribeEvent
-	public static void onPlayerOpenContainerEvent(PlayerContainerEvent event){
+	public static void onMerchantTradeOffersEvent(MerchantTradeOffersEvent event){
 
-		// Brute-force fix to stop illegal (imbuement) enchanted books from showing up in villager trades.
-		// Villagers pick a completely random enchantment for these books (EntityVillager$ListEnchantedBookForEmeralds),
-		// bypassing isAllowedOnBooks/canApply/EnumEnchantmentType checks entirely, unlike enchanting table/anvil use.
-		// Note that IMerchant#getRecipes() returns a *copy* of the trade list (see ForgeEventFactory#listTradeOffers),
-		// so the villager's actual buyingList field has to be modified directly for the fix to take effect; both
-		// fields are only accessible here because of the access transformer (see ebwizardry_at.cfg).
-		if(event.getContainer() instanceof ContainerMerchant){
+		// Stops illegal (imbuement) enchanted books from showing up in villager trades. Villagers pick a
+		// completely random enchantment for these books (EntityVillager$ListEnchantedBookForEmeralds),
+		// bypassing isAllowedOnBooks/canApply/EnumEnchantmentType checks entirely, unlike enchanting
+		// table/anvil use. Forge fires this event from within IMerchant#getRecipes (see
+		// ForgeEventFactory#listTradeOffers), handing handlers a copy of the trade list before the
+		// container captures and displays it, so filtering the copy here keeps illegal books out of both
+		// the trade GUI and actual trades. (Filtering the villager's own list when the container opens
+		// would be too late: the container has already captured its copy of the list by then.) The list
+		// is null when the villager's trades haven't been populated yet, hence the null check.
+		MerchantRecipeList recipes = event.getList();
 
-			IMerchant merchant = ((ContainerMerchant)event.getContainer()).merchant;
-
-			if(merchant instanceof EntityVillager){
-
-				MerchantRecipeList recipes = ((EntityVillager)merchant).buyingList;
-
-				if(recipes != null && recipes.removeIf(recipe -> hasIllegalEnchantment(recipe.getItemToSell()))){
-					Wizardry.logger.info("Removed illegal enchanted book trade(s) from villager");
-				}
-			}
+		if(recipes != null && recipes.removeIf(recipe -> hasIllegalEnchantment(recipe.getItemToSell()))){
+			Wizardry.logger.info("Removed illegal enchanted book trade(s) from villager");
 		}
+	}
+
+	@SubscribeEvent
+	public static void onPlayerOpenContainerEvent(PlayerContainerEvent event){
 
 		// Brute-force fix to stop enchanted books in dungeon chests from having imbuements on them.
 		if(event.getContainer() instanceof ContainerChest){
@@ -199,7 +196,7 @@ public interface Imbuement {
 
 	/** Returns true if the given stack is an enchanted book carrying at least one illegal (imbuement) enchantment. */
 	static boolean hasIllegalEnchantment(ItemStack stack){
-		if(stack.getItem() instanceof ItemEnchantedBook){
+		if(stack != null && !stack.isEmpty() && stack.getItem() instanceof ItemEnchantedBook){
 			NBTTagList enchantmentList = ItemEnchantedBook.getEnchantments(stack);
 			for(int i = 0; i < enchantmentList.tagCount(); i++){
 				if(Enchantment.getEnchantmentByID(enchantmentList.getCompoundTagAt(i).getShort("id")) instanceof Imbuement){
