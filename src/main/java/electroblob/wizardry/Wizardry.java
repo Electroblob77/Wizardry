@@ -133,8 +133,8 @@ public class Wizardry {
 		settings.initConfig(event);
 
 		Calendar calendar = Calendar.getInstance();
-		tisTheSeason = calendar.get(Calendar.MONTH) + 1 == 12 && calendar.get(Calendar.DAY_OF_MONTH) >= 24
-				&& calendar.get(Calendar.DAY_OF_MONTH) <= 26;
+		tisTheSeason = settings.seasonalEffects && calendar.get(Calendar.MONTH) == Calendar.DECEMBER
+				&& calendar.get(Calendar.DAY_OF_MONTH) >= 24 && calendar.get(Calendar.DAY_OF_MONTH) <= 26;
 
 		// Capabilities
 		WizardData.register();

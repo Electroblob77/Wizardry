@@ -221,6 +221,8 @@ public final class Settings {
 	public boolean preventBindingSameSpellTwiceToWands = false;
 	/** <b>[Server-only]</b> Whether to revert to the old wand upgrade system, which only requires tomes of arcana. */
 	public boolean legacyWandLevelling = false;
+	/** Enables Christmas visuals, spell names and wizard sounds on December 24-26. */
+	public boolean seasonalEffects = true;
 	/** <b>[Server-only]</b> Whether to tweak the blindness effect to reduce follow distance when used on non-players. */
 	public boolean blindnessTweak = true;
 	/** <b>[Server-only]</b> Whether using bonemeal on grass blocks has a chance to grow crystal flowers. */
@@ -1151,6 +1153,14 @@ public final class Settings {
 		property.setLanguageKey("config." + Wizardry.MODID + ".spell_book_colors_require_charm");
 		Wizardry.proxy.setToNamedBooleanEntry(property);
 		spellBookColorsRequireArchivistsEyeglass = property.getBoolean();
+		propOrder.add(property.getName());
+
+		property = config.get(TWEAKS_CATEGORY, "seasonalEffects", true,
+				"Enable Christmas visuals, spell names and wizard sounds on December 24-26.");
+		property.setLanguageKey("config." + Wizardry.MODID + ".seasonal_effects");
+		Wizardry.proxy.setToNamedBooleanEntry(property);
+		property.setRequiresMcRestart(true);
+		seasonalEffects = property.getBoolean();
 		propOrder.add(property.getName());
 
 		property = config.get(TWEAKS_CATEGORY, "blindnessTweak", true,
