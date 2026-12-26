@@ -37,8 +37,17 @@ import java.util.Random;
  */
 public class UndiscoveredArtefactCondition implements LootCondition {
 
+	/** Bias value meaning "use the {@code artefactUndiscoveredBias} config option", looked up each time the
+	 * condition is tested so that config changes apply without reloading loot tables. */
+	public static final float USE_CONFIG = -1;
+
 	private final String artefact;
 	private final float bias;
+
+	/** Creates a condition for the given artefact that uses the bias from the config. */
+	public UndiscoveredArtefactCondition(Item artefact){
+		this(artefact, USE_CONFIG);
+	}
 
 	public UndiscoveredArtefactCondition(Item artefact, float bias){
 		this(artefact.getRegistryName().toString(), bias);
@@ -51,6 +60,8 @@ public class UndiscoveredArtefactCondition implements LootCondition {
 
 	@Override
 	public boolean testCondition(Random rand, LootContext context){
+
+		float bias = this.bias < 0 ? (float)Wizardry.settings.artefactUndiscoveredBias : this.bias;
 
 		if(bias <= 0) return true;
 
@@ -106,13 +117,15 @@ public class UndiscoveredArtefactCondition implements LootCondition {
 		@Override
 		public void serialize(JsonObject object, UndiscoveredArtefactCondition condition, JsonSerializationContext serializationContext){
 			object.addProperty("artefact", condition.artefact);
-			object.addProperty("bias", condition.bias);
+			// Omitted when the config value is in use, mirroring how it is read back in below
+			if(condition.bias >= 0) object.addProperty("bias", condition.bias);
 		}
 
 		@Override
 		public UndiscoveredArtefactCondition deserialize(JsonObject object, JsonDeserializationContext deserializationContext){
 			String artefact = JsonUtils.getString(object, "artefact");
-			float bias = JsonUtils.getFloat(object, "bias", 0);
+			// No explicit bias means the config value is used
+			float bias = JsonUtils.getFloat(object, "bias", USE_CONFIG);
 			return new UndiscoveredArtefactCondition(artefact, bias);
 		}
 	}

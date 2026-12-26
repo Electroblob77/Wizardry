@@ -2,6 +2,7 @@ package electroblob.wizardry.advancement;
 
 import electroblob.wizardry.Wizardry;
 import electroblob.wizardry.item.ItemArtefact;
+import electroblob.wizardry.registry.WizardryLoot;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.Criterion;
 import net.minecraft.advancements.critereon.EnchantmentPredicate;
@@ -15,12 +16,16 @@ import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Automatically extends the {@code ebwizardry:all_artefacts} advancement with a criterion for every registered
- * artefact that doesn't already have one, so that artefacts added by addons (which all extend {@link ItemArtefact})
- * are tracked by it too, without addons having to do anything themselves - the advancement's JSON only lists
+ * artefact that doesn't already have one, so that artefacts added by addons are tracked by it too, without addons
+ * having to do anything themselves. An addon artefact is anything that extends {@link ItemArtefact}, or that has
+ * an entry in one of wizardry's artefact subset loot tables (which covers addons with their own artefact class,
+ * see {@link WizardryLoot#getArtefactLootItems()}) - the advancement's JSON only lists
  * wizardry's own artefacts, since there's no way for addons to contribute criteria to it via resources alone.
  * <p></p>
  * This only ever adds criteria, keyed by the artefact's full registry name (wizardry's own criteria, keyed by bare
@@ -52,9 +57,13 @@ public final class ArtefactAdvancementExtender {
 		Map<String, Criterion> criteria = new HashMap<>(advancement.getCriteria());
 		boolean changed = false;
 
-		for(Item item : Item.REGISTRY){
+		// Every ItemArtefact, plus anything else that drops from wizardry's artefact loot tables: addons that use
+		// their own artefact class (e.g. WizardryUtils' ItemNewArtefact) are only recognisable by the latter
+		Set<Item> artefacts = new LinkedHashSet<>();
+		for(Item item : Item.REGISTRY) if(item instanceof ItemArtefact) artefacts.add(item);
+		artefacts.addAll(WizardryLoot.getArtefactLootItems());
 
-			if(!(item instanceof ItemArtefact)) continue;
+		for(Item item : artefacts){
 
 			String path = item.getRegistryName().getPath();
 			String fullName = item.getRegistryName().toString();
