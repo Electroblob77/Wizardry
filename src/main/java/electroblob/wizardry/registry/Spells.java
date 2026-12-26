@@ -218,6 +218,7 @@ public final class Spells {
 	public static final Spell disintegration = placeholder();
 	public static final Spell combustion_rune = placeholder();
 	public static final Spell frost_step = placeholder();
+	public static final Spell ice_skate = placeholder();
 	public static final Spell paralysis = placeholder();
 	public static final Spell shulker_bullet = placeholder();
 	public static final Spell curse_of_undeath = placeholder();
@@ -438,6 +439,7 @@ public final class Spells {
 		registry.register(new Disintegration());
 		registry.register(new SpellConstructRanged<>("combustion_rune", EntityCombustionRune::new, true).floor(true).addProperties(Spell.BLAST_RADIUS));
 		registry.register(new SpellBuff("frost_step", 0.3f, 0.4f, 0.8f, () -> WizardryPotions.frost_step).soundValues(0.7f, 1.2f, 0.4f));
+		registry.register(new IceSkate());
 		registry.register(new Paralysis());
 		registry.register(new ShulkerBullet());
 		registry.register(new CurseOfUndeath());

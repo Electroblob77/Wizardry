@@ -1,0 +1,25 @@
+{
+  "enabled": {
+    "book": true,
+    "scroll": true,
+    "wands": true,
+    "npcs": false,
+    "dispensers": false,
+    "commands": true,
+    "treasure": true,
+    "trades": true,
+    "looting": true
+  },
+  "tier": "novice",
+  "element": "ice",
+  "type": "buff",
+  "cost": 10,
+  "chargeup": 0,
+  "cooldown": 400,
+  "base_properties": {
+    "ice_skate_duration": 300,
+    "ice_skate_strength": 0,
+    "ground_speed_multiplier": 1.6,
+    "ice_speed_multiplier": 2.7
+  }
+}

@@ -4,6 +4,7 @@ import electroblob.wizardry.CommonProxy;
 import electroblob.wizardry.Wizardry;
 import electroblob.wizardry.block.BlockBookshelf;
 import electroblob.wizardry.client.animation.ActionAnimation;
+import electroblob.wizardry.client.animation.IceSkateAnimation;
 import electroblob.wizardry.client.animation.PlayerAnimator;
 import electroblob.wizardry.client.audio.MovingSoundEntity;
 import electroblob.wizardry.client.audio.MovingSoundSpellCharge;
@@ -803,6 +804,7 @@ public class ClientProxy extends CommonProxy {
 	public void initialiseLayers(){
 		LayerTiledOverlay.initialiseLayers(LayerStone::new);
 		LayerTiledOverlay.initialiseLayers(LayerFrost::new);
+		LayerTiledOverlay.initialiseLayers(EntityPlayer.class, LayerIceSkate::new);
 		LayerTiledOverlay.initialiseLayers(LayerMindControl::new);
 		LayerTiledOverlay.initialiseLayers(LayerSummonAnimation::new);
 		LayerTiledOverlay.initialiseLayers(LayerDisintegrateAnimation::new);
@@ -815,6 +817,7 @@ public class ClientProxy extends CommonProxy {
 	public void initialiseAnimations(){
 		PlayerAnimator.init();
 		ActionAnimation.register();
+		PlayerAnimator.registerAnimation(new IceSkateAnimation());
 	}
 
 	@Override

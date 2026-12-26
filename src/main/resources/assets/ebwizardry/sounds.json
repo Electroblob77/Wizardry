@@ -213,6 +213,7 @@
 	"spell.frost_ray.end": 				{"category": "spells", "sounds": ["ebwizardry:frost_end"]},
 	"spell.frost_sigil": 				{"category": "spells", "sounds": ["ebwizardry:ice"]},
 	"spell.frost_step": 				{"category": "spells", "sounds": ["ebwizardry:buff"]},
+	"spell.ice_skate":                  {"category": "spells", "sounds": ["ebwizardry:ice"]},
 	"spell.glide": 						{"category": "spells", "sounds": [{"name": "item/elytra/elytra_loop", "volume": 0.6}]},
 	"spell.grapple.shoot":				{"category": "spells", "sounds": ["random/bow"]},
 	"spell.grapple.attach":				{"category": "spells", "sounds": ["dig/grass1", "dig/grass2", "dig/grass3", "dig/grass4"]},
