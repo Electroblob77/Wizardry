@@ -492,6 +492,16 @@
 				]
 			}
 		},
+		"charm_hounds_collar": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"item": "ebwizardry:charm_hounds_collar"
+					}
+				]
+			}
+		},
 		"amulet_recovery": {
 			"trigger": "minecraft:inventory_changed",
 			"conditions": {
@@ -813,6 +823,7 @@
 			"amulet_glide",
 			"amulet_banishing",
 			"amulet_anchoring",
+			"charm_hounds_collar",
 			"amulet_recovery",
 			"amulet_transience",
 			"amulet_resurrection",

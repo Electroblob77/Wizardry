@@ -402,6 +402,7 @@ public final class WizardryItems {
 	public static final Item charm_growth = placeholder();
 	public static final Item charm_abseiling = placeholder();
 	public static final Item charm_silk_touch = placeholder();
+	public static final Item charm_hounds_collar = placeholder();
 	public static final Item charm_sixth_sense = placeholder();
 	public static final Item charm_stop_time = placeholder();
 	public static final Item charm_light = placeholder();
@@ -894,6 +895,7 @@ public final class WizardryItems {
 		registerItem(registry, "charm_growth", 					new ItemArtefact(EnumRarity.UNCOMMON, 	ItemArtefact.Type.CHARM));
 		registerItem(registry, "charm_abseiling", 				new ItemArtefact(EnumRarity.RARE, 		ItemArtefact.Type.CHARM));
 		registerItem(registry, "charm_silk_touch", 				new ItemArtefact(EnumRarity.EPIC, 		ItemArtefact.Type.CHARM));
+		registerItem(registry, "charm_hounds_collar", 			new ItemArtefact(EnumRarity.RARE, 		ItemArtefact.Type.CHARM));
 		registerItem(registry, "charm_sixth_sense", 				new ItemArtefact(EnumRarity.UNCOMMON, 	ItemArtefact.Type.CHARM));
 		registerItem(registry, "charm_stop_time", 				new ItemArtefact(EnumRarity.EPIC, 		ItemArtefact.Type.CHARM));
 		registerItem(registry, "charm_light", 					new ItemArtefact(EnumRarity.RARE, 		ItemArtefact.Type.CHARM));

@@ -3,7 +3,9 @@ package electroblob.wizardry.spell;
 import electroblob.wizardry.Settings;
 import electroblob.wizardry.Wizardry;
 import electroblob.wizardry.block.BlockCrystalOre;
+import electroblob.wizardry.item.ItemArtefact;
 import electroblob.wizardry.item.SpellActions;
+import electroblob.wizardry.loot.CreatureLootSearch;
 import electroblob.wizardry.registry.WizardryItems;
 import electroblob.wizardry.util.BlockUtils;
 import electroblob.wizardry.util.ParticleBuilder;
@@ -13,6 +15,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockOre;
 import net.minecraft.block.BlockRedstoneOre;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
@@ -30,10 +33,13 @@ import java.util.List;
 public class Divination extends Spell {
 
 	private static final float NUDGE_SPEED = 0.2f;
+	private static final String TRACKING_RANGE = "tracking_range";
+	private static final String SIGNAL = "divination_strength";
+	private static final String DIRECTION = "divination_direction";
 
 	public Divination(){
 		super("divination", SpellActions.THRUST, false);
-		addProperties(RANGE);
+		addProperties(RANGE, TRACKING_RANGE);
 	}
 
 	/** A set of constants representing the different 'signal strengths' for the divination spell. In practical
@@ -59,10 +65,53 @@ public class Divination extends Spell {
 		}
 	}
 
+	// Packet-based casts return false on the client while waiting for the server. Consume the click
+	// locally even during cooldown so Minecraft doesn't use the tracking sample in the other hand.
+	public static boolean reservesOffhand(Spell spell, EntityPlayer player, EnumHand hand){
+		return player.world.isRemote && spell instanceof Divination && hand == EnumHand.MAIN_HAND
+				&& !player.getHeldItemOffhand().isEmpty()
+				&& ItemArtefact.isArtefactActive(player, WizardryItems.charm_hounds_collar);
+	}
+
 	@Override
 	public boolean cast(World world, EntityPlayer caster, EnumHand hand, int ticksInUse, SpellModifiers modifiers){
 
-		double range = getProperty(RANGE).floatValue() * modifiers.get(WizardryItems.range_upgrade);
+		// The cast packet carries the server's hint. Clients may not have the same mobs or loot tables loaded.
+		if(world.isRemote){
+			showHint(world, caster, Strength.values()[(int)modifiers.get(SIGNAL)], EnumFacing.byIndex((int)modifiers.get(DIRECTION)));
+			return true;
+		}
+
+		double rangeMultiplier = modifiers.get(WizardryItems.range_upgrade);
+		Vec3d target = null;
+		Strength strength = Strength.NOTHING;
+		if(ItemArtefact.isArtefactActive(caster, WizardryItems.charm_hounds_collar)){
+			double radius = getProperty(TRACKING_RANGE).doubleValue() * rangeMultiplier * modifiers.get(SpellModifiers.POTENCY);
+			EntityLiving mob = CreatureLootSearch.nearest(caster, radius, caster.getHeldItemOffhand());
+			if(mob != null){
+				target = mob.getEntityBoundingBox().getCenter();
+				strength = Strength.forWeight((float)(1 - caster.getDistance(mob) / radius));
+			}
+		}else{
+			double range = getProperty(RANGE).floatValue() * rangeMultiplier;
+			BlockPos ore = findOre(world, caster, range, modifiers);
+			if(ore != null){
+				target = new Vec3d(ore).add(0.5, 0.5, 0.5);
+				strength = Strength.forWeight(calculateWeight(world, caster, ore, range, modifiers));
+			}
+		}
+
+		EnumFacing direction = target == null ? EnumFacing.DOWN : EnumFacing.getFacingFromVector(
+				(float)(target.x - caster.posX), (float)(target.y - caster.posY - caster.getEyeHeight()), (float)(target.z - caster.posZ));
+		modifiers.set(SIGNAL, strength.ordinal(), true);
+		modifiers.set(DIRECTION, direction.getIndex(), true);
+		caster.sendStatusMessage(new TextComponentTranslation("spell." + this.getUnlocalisedName() + "."
+				+ strength.key, new TextComponentTranslation("spell." + this.getUnlocalisedName() + "."
+				+ RelativeFacing.relativise(direction, caster).name)), false);
+		return true;
+	}
+
+	private static BlockPos findOre(World world, EntityPlayer caster, double range, SpellModifiers modifiers){
 
 		List<BlockPos> sphere = BlockUtils.getBlockSphere(caster.getPosition(), range);
 
@@ -74,48 +123,23 @@ public class Divination extends Spell {
 								|| Settings.containsMetaBlock(Wizardry.settings.divinationOreWhitelist, world.getBlockState(b)));
 		});
 
-		Strength strength = Strength.NOTHING;
+		return sphere.stream().max(Comparator.comparingDouble(b -> calculateWeight(world, caster, b, range, modifiers))).orElse(null);
+	}
 
-		EnumFacing direction = EnumFacing.DOWN; // Doesn't matter what this is
-
-		if(!sphere.isEmpty()){
-
-			// Sorts the positions based on weight (see below), in ascending order
-			sphere.sort(Comparator.comparingDouble(b -> calculateWeight(world, caster, b, range, modifiers)));
-
-			// The weights are sorted in ascending order, so this must be the largest
-			BlockPos target = sphere.get(sphere.size() - 1);
-
-			direction = EnumFacing.getFacingFromVector((float)(target.getX() + 0.5 - caster.posX),
-					(float)(target.getY() + 0.5 - (caster.posY + caster.getEyeHeight())),
-					(float)(target.getZ() + 0.5 - caster.posZ));
-
-			strength = Strength.forWeight(calculateWeight(world, caster, target, range, modifiers));
+	private static void showHint(World world, EntityPlayer caster, Strength strength, EnumFacing direction){
+		switch(strength){
+			case MODERATE:
+				spawnHintParticles(world, caster, 3, direction);
+				break;
+			case STRONG:
+				spawnHintParticles(world, caster, 8, direction);
+				break;
+			case VERY_STRONG:
+				spawnHintParticles(world, caster, 12, direction);
+				caster.addVelocity(direction.getXOffset() * NUDGE_SPEED, direction.getYOffset() * NUDGE_SPEED,
+						direction.getZOffset() * NUDGE_SPEED);
+				break;
 		}
-
-		if(!world.isRemote){
-			caster.sendStatusMessage(new TextComponentTranslation("spell." + this.getUnlocalisedName() + "."
-					+ strength.key, new TextComponentTranslation("spell." + this.getUnlocalisedName() + "."
-					+ RelativeFacing.relativise(direction, caster).name)), false);
-		}else{
-			switch(strength){
-				case NOTHING: break;
-				case WEAK: break;
-				case MODERATE:
-					spawnHintParticles(world, caster, 3, direction);
-					break;
-				case STRONG:
-					spawnHintParticles(world, caster, 8, direction);
-					break;
-				case VERY_STRONG:
-					spawnHintParticles(world, caster, 12, direction);
-					caster.addVelocity(direction.getXOffset() * NUDGE_SPEED, direction.getYOffset() * NUDGE_SPEED,
-							direction.getZOffset() * NUDGE_SPEED);
-					break;
-			}
-		}
-
-		return true;
 	}
 
 	private static void spawnHintParticles(World world, Entity caster, int count, EnumFacing direction){

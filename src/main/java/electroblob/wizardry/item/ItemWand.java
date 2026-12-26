@@ -14,6 +14,7 @@ import electroblob.wizardry.event.SpellCastEvent.Source;
 import electroblob.wizardry.packet.PacketCastSpell;
 import electroblob.wizardry.packet.WizardryPacketHandler;
 import electroblob.wizardry.registry.*;
+import electroblob.wizardry.spell.Divination;
 import electroblob.wizardry.spell.Spell;
 import electroblob.wizardry.util.*;
 import electroblob.wizardry.util.ParticleBuilder.Type;
@@ -405,6 +406,7 @@ public class ItemWand extends Item implements IWorkbenchItem, ISpellCastingItem,
 			}
 		}
 
+		if(Divination.reservesOffhand(spell, player, hand)) return new ActionResult<>(EnumActionResult.SUCCESS, stack);
 		return new ActionResult<>(EnumActionResult.FAIL, stack);
 	}
 

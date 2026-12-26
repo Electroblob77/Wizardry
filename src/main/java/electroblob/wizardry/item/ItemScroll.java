@@ -8,6 +8,7 @@ import electroblob.wizardry.event.SpellCastEvent.Source;
 import electroblob.wizardry.packet.PacketCastSpell;
 import electroblob.wizardry.packet.WizardryPacketHandler;
 import electroblob.wizardry.registry.WizardryTabs;
+import electroblob.wizardry.spell.Divination;
 import electroblob.wizardry.spell.Spell;
 import electroblob.wizardry.util.SpellModifiers;
 import net.minecraft.block.state.IBlockState;
@@ -172,6 +173,7 @@ public class ItemScroll extends Item implements ISpellCastingItem, IWorkbenchIte
 			}
 		}
 
+		if(Divination.reservesOffhand(spell, player, hand)) return new ActionResult<>(EnumActionResult.SUCCESS, stack);
 		return new ActionResult<>(EnumActionResult.FAIL, stack);
 	}
 	

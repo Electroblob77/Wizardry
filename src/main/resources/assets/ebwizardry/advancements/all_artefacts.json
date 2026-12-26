@@ -493,6 +493,16 @@
 				]
 			}
 		},
+		"charm_hounds_collar": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"item": "ebwizardry:charm_hounds_collar"
+					}
+				]
+			}
+		},
 		"amulet_recovery": {
 			"trigger": "minecraft:inventory_changed",
 			"conditions": {

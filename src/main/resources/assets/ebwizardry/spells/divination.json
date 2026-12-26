@@ -17,6 +17,7 @@
   "chargeup": 0,
   "cooldown": 80,
   "base_properties": {
-    "range": 8
+    "range": 8,
+    "tracking_range": 64
   }
 }
