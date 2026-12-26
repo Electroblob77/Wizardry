@@ -701,6 +701,14 @@
                 }
             }
         },
+        "avalanche": {
+            "trigger": "ebwizardry:cast_spell",
+            "conditions": {
+                "spell": {
+                    "spell": "avalanche"
+                }
+            }
+        },
         "ice_age": {
             "trigger": "ebwizardry:cast_spell",
             "conditions": {

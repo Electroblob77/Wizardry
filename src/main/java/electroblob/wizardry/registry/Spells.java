@@ -148,6 +148,7 @@ public final class Spells {
 	public static final Spell fire_breath = placeholder();
 	public static final Spell summon_phoenix = placeholder();
 	public static final Spell ice_age = placeholder();
+	public static final Spell avalanche = placeholder();
 	public static final Spell wall_of_frost = placeholder();
 	public static final Spell summon_ice_giant = placeholder();
 	public static final Spell thunderstorm = placeholder();
@@ -369,6 +370,7 @@ public final class Spells {
 		registry.register(new FireBreath());
 		registry.register(new SpellMinion<>("summon_phoenix", EntityPhoenix::new).flying(true).soundValues(1, 1.1f, 0.1f));
 		registry.register(new IceAge());
+		registry.register(new Avalanche());
 		registry.register(new WallOfFrost());
 		registry.register(new SpellMinion<>("summon_ice_giant", EntityIceGiant::new).soundValues(1, 0.15f, 0.1f));
 		registry.register(new Thunderstorm());

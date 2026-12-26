@@ -156,6 +156,7 @@ public class WizardryEntities {
 		// These ones don't render, currently that makes no difference here but we might as well separate them
 		registry.register(createEntry(EntityArrowRain.class, 		"arrow_rain", 		TrackingType.CONSTRUCT).build());
 		registry.register(createEntry(EntityEarthquake.class, 		"earthquake", 		TrackingType.CONSTRUCT).build());
+		registry.register(createEntry(EntityAvalanche.class, "avalanche", TrackingType.CONSTRUCT).build());
 		registry.register(createEntry(EntityHailstorm.class, 		"hailstorm", 			TrackingType.CONSTRUCT).build());
 		registry.register(createEntry(EntityStormcloud.class, 		"stormcloud", 		TrackingType.CONSTRUCT).build());
 

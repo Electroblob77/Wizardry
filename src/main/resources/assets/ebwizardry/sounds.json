@@ -236,6 +236,7 @@
 	"spell.homing_spark": 				{"category": "spells", "sounds": ["ebwizardry:conjure"]},
 	"spell.iceball": 					{"category": "spells", "sounds": ["ebwizardry:whoosh1", "ebwizardry:whoosh2"]},
 	"spell.ice_age": 					{"category": "spells", "sounds": ["ebwizardry:ice_age"]},
+	"spell.avalanche": {"category": "spells", "sounds": ["ebwizardry:rumble"]},
 	"spell.ice_charge": 				{"category": "spells", "sounds": ["ebwizardry:whoosh1", "ebwizardry:whoosh2"]},
 	"spell.ice_lance": 					{"category": "spells", "sounds": ["ebwizardry:ice"]},
 	"spell.ice_shard": 					{"category": "spells", "sounds": ["ebwizardry:ice"]},
