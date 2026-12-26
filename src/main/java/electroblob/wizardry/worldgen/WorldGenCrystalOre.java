@@ -19,7 +19,10 @@ public class WorldGenCrystalOre implements IWorldGenerator {
 	public void generate(Random random, int chunkX, int chunkZ, World world, IChunkGenerator chunkGenerator, IChunkProvider chunkProvider){
 
 		if(Ints.contains(Wizardry.settings.oreDimensions, world.provider.getDimension())){
-			this.addOreSpawn(WizardryBlocks.crystal_ore.getDefaultState(), world, random, chunkX * 16, chunkZ * 16, 16, 16, 5, 7, 5, 30);
+			if(Wizardry.settings.crystalOreMaxHeight <= Wizardry.settings.crystalOreMinHeight) return;
+			this.addOreSpawn(WizardryBlocks.crystal_ore.getDefaultState(), world, random, chunkX * 16, chunkZ * 16, 16, 16,
+					Wizardry.settings.crystalOreVeinSize, Wizardry.settings.crystalOreSpawnAttempts,
+					Wizardry.settings.crystalOreMinHeight, Wizardry.settings.crystalOreMaxHeight);
 		}
 	}
 
@@ -44,8 +47,7 @@ public class WorldGenCrystalOre implements IWorldGenerator {
 		// int maxPossY = minY + (maxY - 1);
 		assert maxY > minY : "The maximum Y must be greater than the Minimum Y";
 		assert maxX > 0 && maxX <= 16 : "addOreSpawn: The Maximum X must be greater than 0 and less than 16";
-		assert minY > 0 : "addOreSpawn: The Minimum Y must be greater than 0";
-		assert maxY < 256 && maxY > 0 : "addOreSpawn: The Maximum Y must be less than 256 but greater than 0";
+		assert minY >= 0 && maxY <= 256 : "Ore height range must be within [0, 256)";
 		assert maxZ > 0 && maxZ <= 16 : "addOreSpawn: The Maximum Z must be greater than 0 and less than 16";
 
 		int diffBtwnMinMaxY = maxY - minY;

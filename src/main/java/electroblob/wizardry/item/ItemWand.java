@@ -518,7 +518,7 @@ public class ItemWand extends Item implements IWorkbenchItem, ISpellCastingItem,
 			if(this.tier.level < Tier.MASTER.level && castingTick % CONTINUOUS_TRACKING_INTERVAL == 0){
 
 				// We don't care about cost modifiers here, otherwise players would be penalised for wearing robes!
-				int progression = (int)(spell.getCost() * modifiers.get(SpellModifiers.PROGRESSION));
+				int progression = (int)(spell.getBaseCost() * modifiers.get(SpellModifiers.PROGRESSION));
 				WandHelper.addProgression(stack, progression);
 
 				if(!Wizardry.settings.legacyWandLevelling){ // Don't display the message if legacy wand levelling is enabled

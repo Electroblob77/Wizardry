@@ -259,9 +259,9 @@ public class EntityEvilWizard extends EntityMob implements ISpellCaster, IEntity
 			}else{
 				if(this.getHealth() < 10){
 					// Wizards heal themselves more often if they have low health
-					this.setHealCooldown(150);
+					this.setHealCooldown(Wizardry.settings.wizardLowHealthHealCooldown);
 				}else{
-					this.setHealCooldown(400);
+					this.setHealCooldown(Wizardry.settings.wizardHealCooldown);
 				}
 
 				this.playSound(Spells.heal.getSounds()[0], 0.7F, rand.nextFloat() * 0.4F + 1.0F);

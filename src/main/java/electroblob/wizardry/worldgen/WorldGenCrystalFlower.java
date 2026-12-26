@@ -19,7 +19,8 @@ public class WorldGenCrystalFlower implements IWorldGenerator {
 	public void generate(Random random, int chunkX, int chunkZ, World world, IChunkGenerator chunkGenerator, IChunkProvider chunkProvider){
 
 		if(Ints.contains(Wizardry.settings.flowerDimensions, world.provider.getDimension())){
-			this.generatePlant(WizardryBlocks.crystal_flower.getDefaultState(), world, random, 8 + chunkX * 16, 8 + chunkZ * 16, 2, 20);
+			this.generatePlant(WizardryBlocks.crystal_flower.getDefaultState(), world, random, 8 + chunkX * 16, 8 + chunkZ * 16,
+					Wizardry.settings.crystalFlowerSpawnAttempts, Wizardry.settings.crystalFlowerGroupSize);
 		}
 	}
 

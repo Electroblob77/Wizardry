@@ -221,6 +221,22 @@ public final class Settings {
 	public boolean preventBindingSameSpellTwiceToWands = false;
 	/** <b>[Server-only]</b> Whether to revert to the old wand upgrade system, which only requires tomes of arcana. */
 	public boolean legacyWandLevelling = false;
+	public double spellBookUndiscoveredBias = -1.0;
+	public double wizardTradeUnlockChance = 0.8;
+	public double wizardTradePriceMultiplier = 1.0;
+	public ResourceLocation[] wizardTradeBlacklist = {};
+	public double wizardSpecialisationChance = 0.5;
+	public double manaConsumptionMultiplier = 1.0;
+	public double spellCooldownMultiplier = 1.0;
+	public int wizardHealCooldown = 400;
+	public int wizardLowHealthHealCooldown = 150;
+	public int crystalOreVeinSize = 5;
+	public int crystalOreSpawnAttempts = 7;
+	public int crystalOreMinHeight = 5;
+	public int crystalOreMaxHeight = 30;
+	public int crystalFlowerSpawnAttempts = 2;
+	public int crystalFlowerGroupSize = 20;
+
 	/** Enables Christmas visuals, spell names and wizard sounds on December 24-26. */
 	public boolean seasonalEffects = true;
 	/** <b>[Server-only]</b> Whether to tweak the blindness effect to reduce follow distance when used on non-players. */
@@ -895,6 +911,55 @@ public final class Settings {
 		wandsMustBeHeldToDecrementCooldown = property.getBoolean();
 		propOrder.add(property.getName());
 
+		property = config.get(GAMEPLAY_CATEGORY, "spellBookUndiscoveredBias", -1.0,
+				"Override random spell book loot bias within the selected tier and element. Negative uses the loot table, 0 gives no bias, 1 favours undiscovered spells whenever available.", -1, 1);
+		property.setLanguageKey("config." + Wizardry.MODID + ".spell_book_undiscovered_bias");
+		property.setRequiresWorldRestart(true);
+		spellBookUndiscoveredBias = property.getDouble();
+		propOrder.add(property.getName());
+
+		property = config.get(GAMEPLAY_CATEGORY, "wizardTradeUnlockChance", 0.8,
+				"Chance to unlock a new trade after trading. The Haggler charm still guarantees an unlock.", 0, 1);
+		property.setLanguageKey("config." + Wizardry.MODID + ".wizard_trade_unlock_chance");
+		property.setRequiresWorldRestart(true);
+		wizardTradeUnlockChance = property.getDouble();
+		propOrder.add(property.getName());
+
+		property = config.get(GAMEPLAY_CATEGORY, "wizardTradePriceMultiplier", 1.0,
+				"Scale both payment stacks for new wizard offers, rounded to whole items within stack limits.", 0.01, 100);
+		property.setLanguageKey("config." + Wizardry.MODID + ".wizard_trade_price_multiplier");
+		property.setRequiresWorldRestart(true);
+		wizardTradePriceMultiplier = property.getDouble();
+		propOrder.add(property.getName());
+
+		property = config.get(GAMEPLAY_CATEGORY, "wizardTradeBlacklist", new String[0],
+				"Item IDs excluded from new random wizard offers. The fixed spell book exchange is unchanged.");
+		property.setLanguageKey("config." + Wizardry.MODID + ".wizard_trade_blacklist");
+		property.setRequiresWorldRestart(true);
+		wizardTradeBlacklist = getResourceLocationList(property);
+		propOrder.add(property.getName());
+
+		property = config.get(GAMEPLAY_CATEGORY, "wizardSpecialisationChance", 0.5,
+				"Chance that a newly spawned trading wizard specialises in an element.", 0, 1);
+		property.setLanguageKey("config." + Wizardry.MODID + ".wizard_specialisation_chance");
+		property.setRequiresWorldRestart(true);
+		wizardSpecialisationChance = property.getDouble();
+		propOrder.add(property.getName());
+
+		property = config.get(GAMEPLAY_CATEGORY, "manaConsumptionMultiplier", 1.0,
+				"Scale spell mana costs, including scroll crafting. Zero makes spells free. Wand progression uses the original cost.", 0, 100);
+		property.setLanguageKey("config." + Wizardry.MODID + ".mana_consumption_multiplier");
+		property.setRequiresWorldRestart(true);
+		manaConsumptionMultiplier = property.getDouble();
+		propOrder.add(property.getName());
+
+		property = config.get(GAMEPLAY_CATEGORY, "spellCooldownMultiplier", 1.0,
+				"Scale spell cooldowns in ticks. Zero removes spell cooldowns. NPC base attack delays remain unchanged.", 0, 100);
+		property.setLanguageKey("config." + Wizardry.MODID + ".spell_cooldown_multiplier");
+		property.setRequiresWorldRestart(true);
+		spellCooldownMultiplier = property.getDouble();
+		propOrder.add(property.getName());
+
 		checkForRedundantOptions(GAMEPLAY_CATEGORY, propOrder); // Must be before the order is set!
 		config.setCategoryPropertyOrder(GAMEPLAY_CATEGORY, propOrder);
 
@@ -1117,6 +1182,20 @@ public final class Settings {
 		Wizardry.proxy.setToNumberSliderEntry(property);
 		property.setRequiresMcRestart(true);
 		lightningWraithSpawnRate = property.getInt();
+		propOrder.add(property.getName());
+
+		property = config.get(DIFFICULTY_CATEGORY, "wizardHealCooldown", 400,
+				"Ticks between self-heals for friendly and evil wizards at 10 health or above.", 1, 72000);
+		property.setLanguageKey("config." + Wizardry.MODID + ".wizard_heal_cooldown");
+		property.setRequiresWorldRestart(true);
+		wizardHealCooldown = property.getInt();
+		propOrder.add(property.getName());
+
+		property = config.get(DIFFICULTY_CATEGORY, "wizardLowHealthHealCooldown", 150,
+				"Ticks between self-heals for friendly and evil wizards below 10 health.", 1, 72000);
+		property.setLanguageKey("config." + Wizardry.MODID + ".wizard_low_health_heal_cooldown");
+		property.setRequiresWorldRestart(true);
+		wizardLowHealthHealCooldown = property.getInt();
 		propOrder.add(property.getName());
 
 		checkForRedundantOptions(DIFFICULTY_CATEGORY, propOrder); // Must be before the order is set!
@@ -1562,6 +1641,48 @@ public final class Settings {
 		property.setLanguageKey("config." + Wizardry.MODID + ".loot_injection_locations");
 		property.setRequiresMcRestart(true);
 		lootInjectionLocations = getResourceLocationList(property);
+		propOrder.add(property.getName());
+
+		property = config.get(WORLDGEN_CATEGORY, "crystalOreVeinSize", 5,
+				"Vein size parameter for crystal ore.", 1, 64);
+		property.setLanguageKey("config." + Wizardry.MODID + ".crystal_ore_vein_size");
+		property.setRequiresWorldRestart(true);
+		crystalOreVeinSize = property.getInt();
+		propOrder.add(property.getName());
+
+		property = config.get(WORLDGEN_CATEGORY, "crystalOreSpawnAttempts", 7,
+				"Crystal ore vein attempts per chunk. Zero disables generation.", 0, 256);
+		property.setLanguageKey("config." + Wizardry.MODID + ".crystal_ore_spawn_attempts");
+		property.setRequiresWorldRestart(true);
+		crystalOreSpawnAttempts = property.getInt();
+		propOrder.add(property.getName());
+
+		property = config.get(WORLDGEN_CATEGORY, "crystalOreMinHeight", 5,
+				"Minimum starting Y for crystal ore veins, inclusive.", 0, 255);
+		property.setLanguageKey("config." + Wizardry.MODID + ".crystal_ore_min_height");
+		property.setRequiresWorldRestart(true);
+		crystalOreMinHeight = property.getInt();
+		propOrder.add(property.getName());
+
+		property = config.get(WORLDGEN_CATEGORY, "crystalOreMaxHeight", 30,
+				"Upper starting Y limit for crystal ore veins, exclusive. Must exceed the minimum or generation is skipped.", 1, 256);
+		property.setLanguageKey("config." + Wizardry.MODID + ".crystal_ore_max_height");
+		property.setRequiresWorldRestart(true);
+		crystalOreMaxHeight = property.getInt();
+		propOrder.add(property.getName());
+
+		property = config.get(WORLDGEN_CATEGORY, "crystalFlowerSpawnAttempts", 2,
+				"Crystal flower patch attempts per chunk. Zero disables generation.", 0, 256);
+		property.setLanguageKey("config." + Wizardry.MODID + ".crystal_flower_spawn_attempts");
+		property.setRequiresWorldRestart(true);
+		crystalFlowerSpawnAttempts = property.getInt();
+		propOrder.add(property.getName());
+
+		property = config.get(WORLDGEN_CATEGORY, "crystalFlowerGroupSize", 20,
+				"Flower placement attempts per patch.", 1, 256);
+		property.setLanguageKey("config." + Wizardry.MODID + ".crystal_flower_group_size");
+		property.setRequiresWorldRestart(true);
+		crystalFlowerGroupSize = property.getInt();
 		propOrder.add(property.getName());
 
 		checkForRedundantOptions(WORLDGEN_CATEGORY, propOrder); // Must be before the order is set!

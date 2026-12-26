@@ -339,9 +339,9 @@ public class EntityWizard extends EntityCreature implements INpc, IMerchant, ISp
 			}else{
 				if(this.getHealth() < 10){
 					// Wizards heal themseselves more often if they have low health
-					this.setHealCooldown(150);
+					this.setHealCooldown(Wizardry.settings.wizardLowHealthHealCooldown);
 				}else{
-					this.setHealCooldown(400);
+					this.setHealCooldown(Wizardry.settings.wizardHealCooldown);
 				}
 
 				this.playSound(Spells.heal.getSounds()[0], 0.7F, rand.nextFloat() * 0.4F + 1.0F);
@@ -506,8 +506,10 @@ public class EntityWizard extends EntityCreature implements INpc, IMerchant, ISp
 			}
 		}
 
-		// Changed to a 4 in 5 chance of unlocking a new recipe.
-		if(this.rand.nextInt(5) > 0 || ItemArtefact.isArtefactActive(customer, WizardryItems.charm_haggler)){
+		// Preserve the original random sequence at the default chance.
+		double chance = Wizardry.settings.wizardTradeUnlockChance;
+		boolean unlock = chance == 0.8 ? rand.nextInt(5) > 0 : rand.nextDouble() < chance;
+		if(unlock || ItemArtefact.isArtefactActive(customer, WizardryItems.charm_haggler)){
 			this.timeUntilReset = 40;
 			this.updateRecipes = true;
 
@@ -547,6 +549,7 @@ public class EntityWizard extends EntityCreature implements INpc, IMerchant, ISp
 
 		MerchantRecipeList merchantrecipelist;
 		merchantrecipelist = new MerchantRecipeList();
+		List<ResourceLocation> blacklist = Arrays.asList(Wizardry.settings.wizardTradeBlacklist);
 
 		for(int i = 0; i < numberOfItemsToAdd; i++){
 
@@ -556,7 +559,10 @@ public class EntityWizard extends EntityCreature implements INpc, IMerchant, ISp
 
 			Tier tier = Tier.NOVICE;
 
+			int attempts = 0;
 			while(itemAlreadySold){
+				// A blacklist may leave no unique offers available.
+				if(!blacklist.isEmpty() && ++attempts > 100) break;
 
 				itemAlreadySold = false;
 
@@ -582,6 +588,10 @@ public class EntityWizard extends EntityCreature implements INpc, IMerchant, ISp
 				}
 
 				itemToSell = this.getRandomItemOfTier(tier);
+				if(blacklist.contains(itemToSell.getItem().getRegistryName())){
+					itemAlreadySold = true;
+					continue;
+				}
 
 				for(Object recipe : merchantrecipelist){
 					if(ItemStack.areItemStacksEqual(((MerchantRecipe)recipe).getItemToSell(), itemToSell))
@@ -597,12 +607,13 @@ public class EntityWizard extends EntityCreature implements INpc, IMerchant, ISp
 			}
 
 			// Don't know how it can ever be empty here, but it's a failsafe.
+			if(itemAlreadySold) break;
 			if(itemToSell.isEmpty()) return;
 
 			ItemStack secondItemToBuy = tier == Tier.MASTER ? new ItemStack(WizardryItems.astral_diamond)
 					: new ItemStack(WizardryItems.magic_crystal, tier.ordinal() * 3 + 1 + rand.nextInt(4));
 
-			merchantrecipelist.add(new MerchantRecipe(this.getRandomPrice(tier), secondItemToBuy, itemToSell));
+			merchantrecipelist.add(new MerchantRecipe(scalePrice(getRandomPrice(tier)), scalePrice(secondItemToBuy), itemToSell));
 		}
 
 		Collections.shuffle(merchantrecipelist);
@@ -612,6 +623,15 @@ public class EntityWizard extends EntityCreature implements INpc, IMerchant, ISp
 		}
 
 		this.trades.addAll(merchantrecipelist);
+	}
+
+	private static ItemStack scalePrice(ItemStack payment){
+		double multiplier = Wizardry.settings.wizardTradePriceMultiplier;
+		if(multiplier != 1.0){
+			int count = (int)Math.round(payment.getCount() * multiplier);
+			payment.setCount(MathHelper.clamp(count, 1, Math.min(64, payment.getMaxStackSize())));
+		}
+		return payment;
 	}
 
 	// TODO: Switch all of this over to some kind of loot pool system?
@@ -773,7 +793,8 @@ public class EntityWizard extends EntityCreature implements INpc, IMerchant, ISp
 
 		textureIndex = this.rand.nextInt(6);
 
-		if(rand.nextBoolean()){
+		double chance = Wizardry.settings.wizardSpecialisationChance;
+		if(chance == 0.5 ? rand.nextBoolean() : rand.nextDouble() < chance){
 			this.setElement(Element.values()[rand.nextInt(Element.values().length - 1) + 1]);
 		}else{
 			this.setElement(Element.MAGIC);

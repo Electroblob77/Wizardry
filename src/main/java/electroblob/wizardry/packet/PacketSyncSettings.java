@@ -46,6 +46,8 @@ public class PacketSyncSettings implements IMessageHandler<Message, IMessage> {
 		Wizardry.settings.bookshelfBlocks = message.settings.bookshelfBlocks;
 		Wizardry.settings.bookItems = message.settings.bookItems;
 		Wizardry.settings.passiveMobsAreAllies = message.settings.passiveMobsAreAllies;
+		Wizardry.settings.manaConsumptionMultiplier = message.settings.manaConsumptionMultiplier;
+		Wizardry.settings.spellCooldownMultiplier = message.settings.spellCooldownMultiplier;
 	}
 
 	public static class Message implements IMessage {
@@ -79,6 +81,11 @@ public class PacketSyncSettings implements IMessageHandler<Message, IMessage> {
 			settings.bookshelfBlocks = readMetaItems(buf);
 			settings.bookItems = readMetaItems(buf);
 			settings.passiveMobsAreAllies = buf.readBoolean();
+			// Older servers omit the multipliers.
+			if(buf.readableBytes() >= 16){
+				settings.manaConsumptionMultiplier = buf.readDouble();
+				settings.spellCooldownMultiplier = buf.readDouble();
+			}
 		}
 
 		@Override
@@ -94,6 +101,8 @@ public class PacketSyncSettings implements IMessageHandler<Message, IMessage> {
 			writeMetaItems(buf, settings.bookshelfBlocks);
 			writeMetaItems(buf, settings.bookItems);
 			buf.writeBoolean(settings.passiveMobsAreAllies);
+			buf.writeDouble(settings.manaConsumptionMultiplier);
+			buf.writeDouble(settings.spellCooldownMultiplier);
 		}
 
 		@SuppressWarnings("unchecked")

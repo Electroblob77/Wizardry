@@ -160,10 +160,12 @@ public class RandomSpell extends LootFunction {
 
 		if(player != null){
 
-			float bias = undiscoveredBias;
+			double override = Wizardry.settings.spellBookUndiscoveredBias;
+			boolean useOverride = stack.getItem() instanceof ItemSpellBook && override >= 0;
+			float bias = useOverride ? (float)override : undiscoveredBias;
 			// Archivist's eyeglass increases undiscovered bias by 0.4 up to a maximum of 0.9
 			if(ItemArtefact.isArtefactActive(player, WizardryItems.charm_spell_discovery))
-				bias = Math.min(bias + 0.4f, 0.9f);
+				bias = Math.min(bias + 0.4f, useOverride ? Math.max(bias, 0.9f) : 0.9f);
 
 			// Remove either the undiscovered spells or the discovered ones, depending on the bias
 			if(bias > 0){

@@ -597,7 +597,18 @@ public abstract class Spell extends IForgeRegistryEntry.Impl<Spell> implements C
 
 	/** Returns the mana cost of the spell. If it is a continuous spell the cost is per second. */
 	public final int getCost(){
+		return scaleSpellValue(getBaseCost(), Wizardry.settings.manaConsumptionMultiplier);
+	}
+
+	/** Unscaled mana cost used for wand progression. */
+	public final int getBaseCost(){
 		return arePropertiesInitialised() ? properties.cost : 0;
+	}
+
+	private static int scaleSpellValue(int value, double multiplier){
+		if(multiplier == 1 || value <= 0) return value;
+		if(multiplier == 0) return 0;
+		return (int)Math.min(Integer.MAX_VALUE, Math.max(1L, Math.round(value * multiplier)));
 	}
 
 	/** Returns the charge-up time for the spell in ticks. */
@@ -607,7 +618,7 @@ public abstract class Spell extends IForgeRegistryEntry.Impl<Spell> implements C
 
 	/** Returns the cooldown for the spell in ticks. */
 	public final int getCooldown(){
-		return arePropertiesInitialised() ? properties.cooldown : 0;
+		return arePropertiesInitialised() ? scaleSpellValue(properties.cooldown, Wizardry.settings.spellCooldownMultiplier) : 0;
 	}
 
 	/**
