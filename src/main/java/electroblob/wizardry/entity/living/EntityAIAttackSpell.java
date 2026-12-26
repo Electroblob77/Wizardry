@@ -10,7 +10,10 @@ import electroblob.wizardry.util.SpellModifiers;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.ai.EntityAIBase;
+import net.minecraft.pathfinding.NodeProcessor;
+import net.minecraft.pathfinding.PathNodeType;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.network.NetworkRegistry.TargetPoint;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
@@ -54,6 +57,12 @@ public class EntityAIAttackSpell<T extends EntityLiving & ISpellCaster> extends 
 	private final double speed;
 	private int seeTime;
 	private final float maxAttackDistance;
+	/** Whether the entity circles its target while attacking, rather than standing still. */
+	private boolean strafing;
+	private boolean strafingClockwise;
+	private boolean strafingBackwards;
+	/** The number of ticks since the entity last chose a strafing direction, or -1 if it is not strafing. */
+	private int strafingTime = -1;
 
 	/**
 	 * Creates a new spell attack AI with the given parameters.
@@ -73,6 +82,17 @@ public class EntityAIAttackSpell<T extends EntityLiving & ISpellCaster> extends 
 		this.speed = speed;
 		this.maxAttackDistance = maxDistance * maxDistance;
 		this.setMutexBits(3);
+	}
+
+	/**
+	 * Sets whether the entity circles its target while attacking, backing away if it gets too close, in the same way
+	 * skeletons do. If false (the default), the entity stands still once its target is within range. Only suitable for
+	 * entities that walk.
+	 * @return This AI instance, allowing this method to be chained onto the constructor.
+	 */
+	public EntityAIAttackSpell<T> setStrafing(boolean strafing){
+		this.strafing = strafing;
+		return this;
 	}
 
 	@Override
@@ -100,6 +120,101 @@ public class EntityAIAttackSpell<T extends EntityLiving & ISpellCaster> extends 
 		this.cooldown = -1;
 		this.setContinuousSpellAndNotify(Spells.none, new SpellModifiers());
 		this.continuousSpellTimer = 0;
+		this.stopStrafing();
+	}
+
+	private void stopStrafing(){
+		if(this.strafingTime > -1){
+			this.strafingTime = -1;
+			// The move helper only resets forward movement by itself, so without this the entity would keep drifting
+			this.attacker.setMoveForward(0);
+			this.attacker.setMoveStrafing(0);
+		}
+	}
+
+	/** Makes the entity circle its target. Based on {@link net.minecraft.entity.ai.EntityAIAttackRangedBow}. */
+	private void updateStrafing(double distanceSq){
+
+		if(++this.strafingTime >= 20){
+			if(this.attacker.getRNG().nextFloat() < 0.3f) this.strafingClockwise = !this.strafingClockwise;
+			if(this.attacker.getRNG().nextFloat() < 0.3f) this.strafingBackwards = !this.strafingBackwards;
+			this.strafingTime = 0;
+		}
+
+		if(distanceSq > this.maxAttackDistance * 0.75f){
+			this.strafingBackwards = false;
+		}else if(distanceSq < this.maxAttackDistance * 0.25f){
+			this.strafingBackwards = true;
+		}
+
+		float forward = this.strafingBackwards ? -0.45f : 0.45f;
+		float strafe = this.strafingClockwise ? 0.3f : -0.3f;
+
+		// Vanilla only checks the block the entity is standing in, which doesn't stop it walking off ledges (wizard
+		// towers, for example), so the ground is checked a little way ahead and another direction is tried if necessary
+		if(!isSafeToMove(forward, strafe)){
+			if(isSafeToMove(forward, -strafe)){
+				this.strafingClockwise = !this.strafingClockwise;
+				strafe = -strafe;
+			}else if(isSafeToMove(0, strafe)){
+				forward = 0;
+			}else if(isSafeToMove(0, -strafe)){
+				this.strafingClockwise = !this.strafingClockwise;
+				strafe = -strafe;
+				forward = 0;
+			}else if(isSafeToMove(forward, 0)){
+				strafe = 0;
+			}else{
+				forward = 0;
+				strafe = 0;
+			}
+		}
+
+		if(forward == 0 && strafe == 0){
+			this.attacker.setMoveForward(0);
+			this.attacker.setMoveStrafing(0);
+		}else{
+			this.attacker.getMoveHelper().strafe(forward, strafe);
+		}
+		// Strafing is relative to the direction the entity is facing, so it needs to turn its body towards the target
+		this.attacker.faceEntity(this.target, 30, 30);
+	}
+
+	/**
+	 * Returns true if the entity can move in the given direction relative to its target without walking off a ledge
+	 * or into something harmful.
+	 */
+	private boolean isSafeToMove(float forward, float strafe){
+
+		double dx = this.target.posX - this.attacker.posX;
+		double dz = this.target.posZ - this.attacker.posZ;
+		double distance = Math.sqrt(dx * dx + dz * dz);
+		if(distance < 0.01) return true;
+		dx /= distance;
+		dz /= distance;
+
+		// Positive strafe is to the entity's left
+		double x = forward * dx + strafe * dz;
+		double z = forward * dz - strafe * dx;
+		double length = Math.sqrt(x * x + z * z);
+		x /= length;
+		z /= length;
+
+		return isSafeGround(this.attacker.posX + x * 0.6, this.attacker.posZ + z * 0.6)
+				&& isSafeGround(this.attacker.posX + x * 1.2, this.attacker.posZ + z * 1.2);
+	}
+
+	/** Returns true if the entity can stand at the given position, either at its current height or one block lower. */
+	private boolean isSafeGround(double x, double z){
+
+		NodeProcessor processor = this.attacker.getNavigator().getNodeProcessor();
+		int bx = MathHelper.floor(x);
+		int by = MathHelper.floor(this.attacker.posY + 0.5);
+		int bz = MathHelper.floor(z);
+
+		PathNodeType type = processor.getPathNodeType(this.attacker.world, bx, by, bz);
+		if(type == PathNodeType.WALKABLE) return true;
+		return type == PathNodeType.OPEN && processor.getPathNodeType(this.attacker.world, bx, by - 1, bz) == PathNodeType.WALKABLE;
 	}
 
 	private void setContinuousSpellAndNotify(Spell spell, SpellModifiers modifiers){
@@ -129,7 +244,9 @@ public class EntityAIAttackSpell<T extends EntityLiving & ISpellCaster> extends 
 
 		if(distanceSq <= (double)this.maxAttackDistance && this.seeTime >= 20){
 			this.attacker.getNavigator().clearPath();
+			if(this.strafing) this.updateStrafing(distanceSq);
 		}else{
+			this.stopStrafing();
 			this.attacker.getNavigator().tryMoveToEntityLiving(this.target, this.speed);
 		}
 
