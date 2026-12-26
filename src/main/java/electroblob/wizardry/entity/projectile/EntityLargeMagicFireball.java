@@ -9,6 +9,7 @@ import electroblob.wizardry.util.MagicDamage.DamageType;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.monster.EntityGhast;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityLargeFireball;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
@@ -33,6 +34,7 @@ public class EntityLargeMagicFireball extends EntityMagicFireball {
 	/** The explosion power of this fireball. If this is -1, the damage for the fireball
 	 * spell will be used instead; this is for when the fireball is not from a spell (i.e. a vanilla fireball replacement). */
 	protected float explosionPower = -1;
+	private boolean vanillaReplacement;
 
 	public EntityLargeMagicFireball(World world){
 		super(world);
@@ -66,7 +68,22 @@ public class EntityLargeMagicFireball extends EntityMagicFireball {
 
 		if(!world.isRemote){
 			boolean terrainDamage = EntityUtils.canDamageBlocks(this.getThrower(), world);
+			boolean returned = vanillaReplacement && rayTrace.entityHit instanceof EntityGhast && getThrower() instanceof EntityPlayer;
+			if(returned){
+				// Both the ghast's reflected-hit damage and Return to Sender check the direct
+				// projectile type. Use a vanilla damage source without spawning a second projectile.
+				EntityLargeFireball source = new EntityLargeFireball(world);
+				source.copyLocationAndAnglesFrom(this);
+				source.shootingEntity = getThrower();
+				rayTrace.entityHit.attackEntityFrom(DamageSource.causeFireballDamage(source, source.shootingEntity),
+						getDamage() * damageMultiplier);
+			}
 			this.world.newExplosion(null, this.posX, this.posY, this.posZ, getExplosionPower() * blastMultiplier, terrainDamage, terrainDamage);
+			if(returned){
+				// The direct hit must precede the explosion for kill credit. Don't apply it twice.
+				setDead();
+				return;
+			}
 		}
 
 		super.onImpact(rayTrace);
@@ -88,12 +105,14 @@ public class EntityLargeMagicFireball extends EntityMagicFireball {
 	public void readEntityFromNBT(NBTTagCompound nbttagcompound){
 		super.readEntityFromNBT(nbttagcompound);
 		blastMultiplier = nbttagcompound.getFloat("blastMultiplier");
+		vanillaReplacement = nbttagcompound.getBoolean("vanillaReplacement");
 	}
 
 	@Override
 	public void writeEntityToNBT(NBTTagCompound nbttagcompound){
 		super.writeEntityToNBT(nbttagcompound);
 		nbttagcompound.setFloat("blastMultiplier", blastMultiplier);
+		nbttagcompound.setBoolean("vanillaReplacement", vanillaReplacement);
 	}
 
 	@SubscribeEvent
@@ -104,6 +123,7 @@ public class EntityLargeMagicFireball extends EntityMagicFireball {
 			event.setCanceled(true);
 
 			EntityLargeMagicFireball fireball = new EntityLargeMagicFireball(event.getWorld());
+			fireball.vanillaReplacement = true;
 			fireball.thrower = ((EntityLargeFireball)event.getEntity()).shootingEntity;
 			fireball.setPosition(event.getEntity().posX, event.getEntity().posY, event.getEntity().posZ);
 			fireball.setDamage(6);

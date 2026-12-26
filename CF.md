@@ -1,0 +1,56 @@
+# v4.3.20
+
+Changelog
+
+- Added Avalanche (Master Ice spell). Send a wave of snow and ice across the ground to sweep enemies away and slow them down (WinDanesz)
+- Added Ice Skate (Novice Ice spell). Glide across the ground without view bobbing and build up extra speed on ice. Sneak to brake (WinDanesz)
+- Added Static Grip (Apprentice Lightning spell). Walk along walls. Sneak to hold your position or jump to push off. The camera rotation can be turned off with `staticGripCamera` (WinDanesz)
+- Added Hound's Collar (Rare Charm). Cast Divination with an item in your offhand to track the nearest creature that can drop it. An empty offhand tracks any creature. The default range is 64 blocks (WinDanesz)
+- Wizards and evil wizards now play spell casting animations (WinDanesz)
+- Wizards and evil wizards now circle their target while casting instead of standing still (WinDanesz)
+- Wild Ice Wraiths now drop 5 XP and have a 25% chance to drop an Icy Crystal when killed by a player. Summoned Ice Wraiths drop neither (WinDanesz)
+- Reduced the default Ice Wraith spawn weight from 3 to 1. Wild Ice Wraiths now respect dimension restrictions and require darkness by default (WinDanesz)
+- Scrolls now use spell casting animations, can be turned off with `scrollSpellcastingAnimations` (WinDanesz)
+- Artefact loot is now biased toward artefacts the player hasn't obtained yet, including addon artefacts. Configure this with `artefactUndiscoveredBias`, `autoExtendArtefactAdvancement` (WinDanesz)
+- Addon spell books can now drop from mobs and evil wizards alongside wizardry's own, see `additionalSpellBookItems` (WinDanesz)
+- `/cast` can now cast spells as a mob using entity selectors like `@e[type=zombie]`, aiming at the mob's attack target (WinDanesz)
+- The new spell indicator in the wizard trade GUI now also works in replacement trade GUIs, and marks every undiscovered spell in GUIs that list all offers (WinDanesz)
+- Scrolls of identification no longer generate as loot when discovery mode is disabled (WinDanesz)
+- Levitation has a lower base speed, but its speed and acceleration now scale with potency (ipdnaeip)
+- Tornado has fire particles while on fire (ipdnaeip)
+- Added the following config options (WinDanesz)
+  - Spells — `manaConsumptionMultiplier`, `spellCooldownMultiplier`, `spellBookUndiscoveredBias`
+  - Wizards — `wizardTradeUnlockChance`, `wizardTradePriceMultiplier`, `wizardTradeBlacklist`, `wizardSpecialisationChance`, `wizardHealCooldown`, `wizardLowHealthHealCooldown`
+  - Crystal ore — `crystalOreVeinSize`, `crystalOreSpawnAttempts`, `crystalOreMinHeight`, `crystalOreMaxHeight`
+  - Crystal flowers — `crystalFlowerSpawnAttempts`, `crystalFlowerGroupSize`
+  - `evilWizardsDropSpellBooks` controls whether evil wizards can drop spell books
+  - `seasonalEffects` controls whether the Christmas effects are enabled on December 24-26
+  - Set `iceWraithSpawnRate` to 0 to disable natural Ice Wraith spawns without affecting summons or spawners
+  - Set `iceWraithsRequireDarkness` to false to allow Ice Wraiths to spawn in daylight
+- Fixed the Return to Sender advancement not triggering when a player kills a ghast with a deflected fireball while Replace Vanilla Fireballs is enabled, fixes #920 (WinDanesz)
+- Fixed door and bed duplication with Greater Telekinesis, fixes #699 (WinDanesz)
+- Fixed enchanted books with imbuements showing up in villager trades, fixes #889 (WinDanesz)
+- Fixed imbuement durations being shared between items with the same imbuement. The duration is now stored on the item (WinDanesz)
+- Fixed mismatched client and server spell packs corrupting the properties of other spells. The affected spells are now listed in the log (WinDanesz)
+- Fixed a memory leak with armours that return a new model every time, fixes #916 (WinDanesz)
+- Fixed a crash when a ray spell cast by a dispenser hits a player blocking with a shield (WinDanesz)
+- Fixed a crash with bookshelves during world generation (WinDanesz)
+- Fixed wands showing missing textures when StellarCore's parallel model loader is installed (WinDanesz)
+- Fixed the missing acacia bookshelf texture (WinDanesz)
+- Fixed missing shield textures for wizardry's banner patterns (WinDanesz)
+- Fixed Ring of Volthraa, Lokenzen's Ring, Amulet of Esundor and Dire Wolf Pelt missing from the loot tables (Invadermonky)
+- Fixed a crash when opening the villager trade window and the new spell indicator appearing over empty trade slots (WinDanesz)
+- Fixed mobs freezing in place when slowed or poisoned (WinDanesz)
+- Fixed some blacklisted mobs still receiving wizardry loot drops (WinDanesz)
+- Fixed summoned creatures losing their owner when saved while the caster was offline or in an unloaded chunk (WinDanesz)
+- Fixed the all spells advancement being impossible to complete when some spells are disabled (WinDanesz)
+- Fixed Tornado not damaging targets it can't move (ipdnaeip)
+- Improved the visuals of Paralysis, with much less screen flickering, and mobs properly get their AI back when it ends (ipdnaeip)
+- Wizards now notice when blocks of their tower are broken out of their sight (WinDanesz)
+- Wizards and evil wizards now dig themselves free when walled in (WinDanesz)
+- Continuous spells cast by commands now finish properly when they stop (WinDanesz)
+- Slow Time does less work every tick (WinDanesz)
+- Fixed handbook images in the Spanish translation, fixes #872 (WinDanesz)
+- Fixed typos in the English translation (xiwang-kibo)
+- Added `IsCastingEvent`, to define when a player counts as casting a spell (ipdnaeip)
+- `ArtefactCheckEvent` now works with tracked artefacts, which know their inventory and slot. Added `ItemArtefact.getActiveTrackedArtefacts` and `ItemArtefact.modifyArtefact` (ipdnaeip)
