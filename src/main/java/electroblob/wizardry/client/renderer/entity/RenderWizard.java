@@ -2,10 +2,10 @@ package electroblob.wizardry.client.renderer.entity;
 
 import electroblob.wizardry.Wizardry;
 import electroblob.wizardry.client.model.ModelWizard;
+import electroblob.wizardry.client.renderer.entity.layers.LayerWizardArmour;
 import electroblob.wizardry.entity.living.EntityWizard;
 import net.minecraft.client.renderer.entity.RenderBiped;
 import net.minecraft.client.renderer.entity.RenderManager;
-import net.minecraft.client.renderer.entity.layers.LayerBipedArmor;
 import net.minecraft.util.ResourceLocation;
 
 //@SideOnly(Side.CLIENT)
@@ -21,7 +21,7 @@ public class RenderWizard extends RenderBiped<EntityWizard> {
 			TEXTURES[i] = new ResourceLocation(Wizardry.MODID, "textures/entity/wizard/wizard_" + i + ".png");
 		}
 		// Just using the default without overriding models, since the armour sets its own model anyway.
-		this.addLayer(new LayerBipedArmor(this));
+		this.addLayer(new LayerWizardArmour(this, (ModelWizard)this.mainModel));
 	}
 
 	@Override

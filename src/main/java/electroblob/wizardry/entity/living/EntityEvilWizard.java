@@ -71,12 +71,15 @@ public class EntityEvilWizard extends EntityMob implements ISpellCaster, IEntity
 	/** Data parameters for the wizard's current continuous spell. */
 	private static final DataParameter<String> CONTINUOUS_SPELL = EntityDataManager.createKey(EntityEvilWizard.class, DataSerializers.STRING);
 	private static final DataParameter<Integer> SPELL_COUNTER = EntityDataManager.createKey(EntityEvilWizard.class, DataSerializers.VARINT);
+	/** Data parameter for the non-continuous spell the wizard is currently playing the casting animation for. */
+	private static final DataParameter<String> INSTANT_SPELL = EntityDataManager.createKey(EntityEvilWizard.class, DataSerializers.STRING);
 
 	/** The resource location for the evil wizard's loot table. */
 	private static final ResourceLocation LOOT_TABLE = new ResourceLocation(Wizardry.MODID, "entities/evil_wizard");
 
 	// Field implementations
 	private List<Spell> spells = new ArrayList<Spell>(4);
+	private final CastingPose castingPose = new CastingPose(this, INSTANT_SPELL);
 
 	public EntityEvilWizard(World world){
 
@@ -97,6 +100,7 @@ public class EntityEvilWizard extends EntityMob implements ISpellCaster, IEntity
 		this.dataManager.register(ELEMENT, -1);
 		this.dataManager.register(CONTINUOUS_SPELL, "ebwizardry:none");
 		this.dataManager.register(SPELL_COUNTER, 0);
+		this.dataManager.register(INSTANT_SPELL, "ebwizardry:none");
 	}
 
 	@Override
@@ -192,6 +196,16 @@ public class EntityEvilWizard extends EntityMob implements ISpellCaster, IEntity
 	public int getSpellCounter() {
 		return this.dataManager.get(SPELL_COUNTER);
 	}
+
+	@Override
+	public void playCastingAnimation(Spell spell){
+		this.castingPose.start(spell);
+	}
+
+	@Override
+	public CastingPose getCastingPose(){
+		return this.castingPose;
+	}
 	
 	@Override
 	public int getAimingError(EnumDifficulty difficulty){
@@ -213,6 +227,8 @@ public class EntityEvilWizard extends EntityMob implements ISpellCaster, IEntity
 	public void onLivingUpdate(){
 
 		super.onLivingUpdate();
+
+		this.castingPose.update();
 
 		int healCooldown = this.getHealCooldown();
 

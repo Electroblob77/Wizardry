@@ -7,6 +7,7 @@ import electroblob.wizardry.util.SpellModifiers;
 import net.minecraft.world.EnumDifficulty;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -84,6 +85,21 @@ public interface ISpellCaster {
 	 * private field and assign it here. This is only used client-side. */
 	default void setSpellCounter(int count){
 		// Do nothing
+	}
+
+	/**
+	 * Called server-side by {@link EntityAIAttackSpell} after a non-continuous spell was cast successfully, unless that
+	 * spell already made the entity swing its arm. Implementors that support casting animations should pass this on to
+	 * {@link CastingPose#start(Spell)}.
+	 */
+	default void playCastingAnimation(Spell spell){
+		// Do nothing
+	}
+
+	/** Returns the object that keeps track of this entity's casting animations, or null if it doesn't have any. */
+	@Nullable
+	default CastingPose getCastingPose(){
+		return null;
 	}
 	
 	/**

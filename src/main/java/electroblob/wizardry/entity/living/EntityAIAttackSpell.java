@@ -225,6 +225,9 @@ public class EntityAIAttackSpell<T extends EntityLiving & ISpellCaster> extends 
 
 				MinecraftForge.EVENT_BUS.post(new SpellCastEvent.Post(Source.NPC, spell, attacker, modifiers));
 
+				// Many spells already swing the caster's arm, in which case there's no need for another animation
+				if(!attacker.isSwingInProgress) attacker.playCastingAnimation(spell);
+
 				// For now, the cooldown is just added to the constant base cooldown. I think this
 				// is a reasonable way of doing things; it's certainly better than before.
 				this.cooldown = this.baseCooldown + spell.getCooldown();

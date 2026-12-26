@@ -85,9 +85,12 @@ public class EntityWizard extends EntityCreature implements INpc, IMerchant, ISp
 	/** Data parameters for the wizard's current continuous spell. */
 	private static final DataParameter<String> CONTINUOUS_SPELL = EntityDataManager.createKey(EntityWizard.class, DataSerializers.STRING);
 	private static final DataParameter<Integer> SPELL_COUNTER = EntityDataManager.createKey(EntityWizard.class, DataSerializers.VARINT);
+	/** Data parameter for the non-continuous spell the wizard is currently playing the casting animation for. */
+	private static final DataParameter<String> INSTANT_SPELL = EntityDataManager.createKey(EntityWizard.class, DataSerializers.STRING);
 
 	// Field implementations
 	private List<Spell> spells = new ArrayList<Spell>(4);
+	private final CastingPose castingPose = new CastingPose(this, INSTANT_SPELL);
 
 	/** A set of the positions of the blocks that are part of this wizard's tower. */
 	private Set<BlockPos> towerBlocks;
@@ -106,6 +109,7 @@ public class EntityWizard extends EntityCreature implements INpc, IMerchant, ISp
 		this.dataManager.register(ELEMENT, 0);
 		this.dataManager.register(CONTINUOUS_SPELL, "ebwizardry:none");
 		this.dataManager.register(SPELL_COUNTER, 0);
+		this.dataManager.register(INSTANT_SPELL, "ebwizardry:none");
 	}
 
 	@Override
@@ -212,6 +216,16 @@ public class EntityWizard extends EntityCreature implements INpc, IMerchant, ISp
 	}
 
 	@Override
+	public void playCastingAnimation(Spell spell){
+		this.castingPose.start(spell);
+	}
+
+	@Override
+	public CastingPose getCastingPose(){
+		return this.castingPose;
+	}
+
+	@Override
 	public int getAimingError(EnumDifficulty difficulty){
 		// Being more intelligent than skeletons, wizards are a little more accurate.
 		switch(difficulty){
@@ -297,6 +311,10 @@ public class EntityWizard extends EntityCreature implements INpc, IMerchant, ISp
 	public void onLivingUpdate(){
 
 		super.onLivingUpdate();
+
+		// EntityMob does this automatically, but EntityCreature doesn't
+		this.updateArmSwingProgress();
+		this.castingPose.update();
 
 		// Still better to store this to a local variable as it's almost certainly more efficient.
 		int healCooldown = this.getHealCooldown();

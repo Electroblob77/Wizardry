@@ -236,6 +236,9 @@ public final class Settings {
 	 * include artefacts added by addons, so it can track those too. Only ever adds criteria - never changes which
 	 * artefacts are required to complete the advancement. */
 	public boolean autoExtendArtefactAdvancement = true;
+	/** <b>[Server-only]</b> How strongly artefact loot is biased away from artefacts the looting player has already
+	 * obtained, between 0 (no bias) and 1 (already-obtained artefacts never generate). */
+	public double artefactUndiscoveredBias = 0.3;
 	/** <b>[Server-only]</b> The time in ticks after which recent spell casts expire and no longer count toward progression penalties. */
 	public int recentSpellExpiryTime = 1200;
 	/**
@@ -702,8 +705,18 @@ public final class Settings {
 				+ "artefacts are required to complete the advancement.");
 		autoExtendArtefactAdvancement = property.getBoolean();
 
+		property = config.get(ARTEFACTS_CATEGORY, "artefactUndiscoveredBias", 0.3,
+				"How strongly artefact loot (shrine chests, and anything else using wizardry's artefact loot tables) "
+				+ "is biased away from artefacts the looting player has already obtained. 0 disables the bias; 1 "
+				+ "means already-obtained artefacts never generate. The value is the chance that each already-obtained "
+				+ "artefact is left out of a roll; the roll then picks from whatever is left, so the total number "
+				+ "of artefacts found stays the same (unless every artefact in the table was left out).",
+				0, 1);
+		artefactUndiscoveredBias = property.getDouble();
+
 		List<String> keys = new ArrayList<>();
 		keys.add("autoExtendArtefactAdvancement");
+		keys.add("artefactUndiscoveredBias");
 
 		for(Item item : Item.REGISTRY){
 			if(item instanceof ItemArtefact){
@@ -1650,7 +1663,7 @@ public final class Settings {
 		blinkEffect = property.getBoolean();
 		propOrder.add(property.getName());
 
-		property = config.get(CLIENT_CATEGORY, "spellcastingAnimations", true, "Whether to use custom animations for players casting spells. Disable this option if it conflicts with other mods that add player animations.");
+		property = config.get(CLIENT_CATEGORY, "spellcastingAnimations", true, "Whether to use custom animations for players and wizards casting spells. Disable this option if it conflicts with other mods that add player animations.");
 		property.setLanguageKey("config." + Wizardry.MODID + ".spellcasting_animations");
 		property.setRequiresMcRestart(true);
 		Wizardry.proxy.setToNamedBooleanEntry(property);

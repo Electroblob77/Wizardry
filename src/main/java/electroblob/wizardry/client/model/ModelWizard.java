@@ -1,7 +1,15 @@
 package electroblob.wizardry.client.model;
 
+import electroblob.wizardry.client.animation.PlayerAnimator;
+import electroblob.wizardry.entity.living.CastingPose;
+import electroblob.wizardry.entity.living.ISpellCaster;
+import electroblob.wizardry.item.SpellActions;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.EnumAction;
+import net.minecraft.util.EnumHandSide;
 
 public class ModelWizard extends ModelBiped {
 	// fields
@@ -14,6 +22,9 @@ public class ModelWizard extends ModelBiped {
 	ModelRenderer Shape12;
 	ModelRenderer beard;
 	ModelRenderer Shape13;
+
+	private float partialTicks;
+	private boolean casting;
 
 	public ModelWizard(){
 		// super(0, 0, 64, 32);
@@ -124,6 +135,70 @@ public class ModelWizard extends ModelBiped {
 		model.rotateAngleY = y;
 		model.rotateAngleZ = z;
 	}
-	/* public void setRotationAngles(float f, float f1, float f2, float f3, float f4, float f5, Entity entity) {
-	 * super.setRotationAngles(f, f1, f2, f3, f4, f5, entity); } */
+
+	@Override
+	public void setLivingAnimations(EntityLivingBase entity, float limbSwing, float limbSwingAmount, float partialTicks){
+		super.setLivingAnimations(entity, limbSwing, limbSwingAmount, partialTicks);
+		this.partialTicks = partialTicks;
+	}
+
+	@Override
+	public void setRotationAngles(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scale, Entity entity){
+
+		super.setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale, entity);
+
+		this.casting = false;
+
+		if(!PlayerAnimator.areAnimationsEnabled() || !(entity instanceof ISpellCaster)) return;
+
+		CastingPose pose = ((ISpellCaster)entity).getCastingPose();
+		if(pose == null) return;
+
+		float progress = pose.getProgress(partialTicks);
+		if(progress <= 0) return;
+
+		this.casting = true;
+		// N.B. Don't use getMainHand here, it returns the wrong side for entities that haven't swung their arm yet
+		applyCastingPose(pose.getAction(), ((EntityLivingBase)entity).getPrimaryHand(), progress,
+				(float)Math.toRadians(netHeadYaw), (float)Math.toRadians(headPitch));
+	}
+
+	/** Returns true if the wizard this model was last set up for is (at least partially) in a casting pose. */
+	public boolean isCasting(){
+		return casting;
+	}
+
+	/** Moves the arms towards the pose for the given action. These are the same poses that players use, see
+	 * {@link electroblob.wizardry.client.animation.ActionAnimation ActionAnimation}. */
+	private void applyCastingPose(EnumAction action, EnumHandSide side, float progress, float headYaw, float headPitch){
+
+		ModelRenderer arm = this.getArmForSide(side);
+		ModelRenderer otherArm = this.getArmForSide(side.opposite());
+		int s = side == EnumHandSide.RIGHT ? 1 : -1; // The y and z rotations are mirrored for the left arm
+
+		// Wizards always look at their target, so they can just point at whatever they are grappling
+		if(action == SpellActions.POINT || action == SpellActions.GRAPPLE){
+			arm.rotateAngleX += (headPitch - (float)Math.PI / 2 + 0.2f - arm.rotateAngleX) * progress;
+			arm.rotateAngleY += (headYaw - 0.25f * s - arm.rotateAngleY) * progress;
+			arm.rotateAngleZ -= arm.rotateAngleZ * progress;
+		}else if(action == SpellActions.POINT_UP){
+			addRotation(arm, -2.2f, 0.2f * s, 0, progress);
+		}else if(action == SpellActions.POINT_DOWN){
+			addRotation(arm, -0.2f, 0.7f * s, 0, progress);
+		}else if(action == SpellActions.SUMMON){
+			addRotation(arm, -2, 1.2f * s, 0, progress);
+			addRotation(otherArm, -2, -1.2f * s, 0, progress);
+		}else if(action == SpellActions.IMBUE){
+			addRotation(arm, -1.2f, -0.2f * s, 0.8f * s, progress);
+		}else if(action == SpellActions.THRUST){
+			addRotation(arm, -1.2f, -0.6f * s, 0, progress);
+			addRotation(otherArm, -1.2f, 0.6f * s, 0, progress);
+		}
+	}
+
+	private static void addRotation(ModelRenderer box, float x, float y, float z, float progress){
+		box.rotateAngleX += x * progress;
+		box.rotateAngleY += y * progress;
+		box.rotateAngleZ += z * progress;
+	}
 }
