@@ -1719,7 +1719,9 @@ config.ebwizardry.npc_damage_scaling.tooltip=Global damage scaling factor for th
 config.ebwizardry.evil_wizard_spawn_rate=Evil Wizard Spawn Rate
 config.ebwizardry.evil_wizard_spawn_rate.tooltip=Spawn rate for naturally-spawned evil wizards; higher numbers mean more evil wizards will spawn. 5 is equivalent to witches, 100 is equivalent to zombies, skeletons and creepers. Set to 0 to disable evil wizard spawning entirely.
 config.ebwizardry.ice_wraith_spawn_rate=Ice Wraith Spawn Rate
-config.ebwizardry.ice_wraith_spawn_rate.tooltip=Spawn rate for naturally-spawned ice wraiths; higher numbers mean more ice wraiths will spawn. 5 is equivalent to witches, 100 is equivalent to zombies, skeletons and creepers. Set to 0 to disable ice wraith spawning entirely.
+config.ebwizardry.ice_wraith_spawn_rate.tooltip=Relative spawn weight for ice wraiths in snowy, non-forest biomes. Higher values make encounters more frequent. Set to 0 to disable natural spawns without affecting summons or spawners.
+config.ebwizardry.ice_wraiths_require_darkness=Ice Wraiths Require Darkness
+config.ebwizardry.ice_wraiths_require_darkness.tooltip=Use normal hostile mob light limits for natural ice wraith spawns. Turn off to allow spawning even in daylight.
 config.ebwizardry.lightning_wraith_spawn_rate=Lightning Wraith Spawn Rate
 config.ebwizardry.lightning_wraith_spawn_rate.tooltip=Spawn rate for naturally-spawned lightning wraiths; higher numbers mean more lightning wraiths will spawn. 5 is equivalent to witches, 100 is equivalent to zombies, skeletons and creepers. Set to 0 to disable lightning wraith spawning entirely.
 

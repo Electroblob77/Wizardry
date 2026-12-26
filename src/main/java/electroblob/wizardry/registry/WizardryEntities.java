@@ -72,12 +72,17 @@ public class WizardryEntities {
 		registry.register(createEntry(EntityVexMinion.class, 			"vex_minion", 			TrackingType.LIVING).build());
 
 		// Custom summoned creatures
-		registry.register(createEntry(EntityIceWraith.class, 		"ice_wraith", 		TrackingType.LIVING).egg(0xaafaff, 0x001ce1)
-				.spawn(EnumCreatureType.MONSTER, Wizardry.settings.iceWraithSpawnRate, 1, 1, ForgeRegistries.BIOMES.getValuesCollection().stream()
-						.filter(b -> !Arrays.asList(Wizardry.settings.mobSpawnBiomeBlacklist).contains(b.getRegistryName())
-								&& BiomeDictionary.hasType(b, BiomeDictionary.Type.SNOWY)
-								&& !BiomeDictionary.hasType(b, BiomeDictionary.Type.FOREST))
-						.collect(Collectors.toSet())).build());
+		EntityEntryBuilder<EntityIceWraith> iceWraith = createEntry(EntityIceWraith.class, "ice_wraith", TrackingType.LIVING)
+				.egg(0xaafaff, 0x001ce1);
+		if(Wizardry.settings.iceWraithSpawnRate > 0){
+			iceWraith.spawn(EnumCreatureType.MONSTER, Wizardry.settings.iceWraithSpawnRate, 1, 1,
+					ForgeRegistries.BIOMES.getValuesCollection().stream()
+							.filter(b -> !Arrays.asList(Wizardry.settings.mobSpawnBiomeBlacklist).contains(b.getRegistryName())
+									&& BiomeDictionary.hasType(b, BiomeDictionary.Type.SNOWY)
+									&& !BiomeDictionary.hasType(b, BiomeDictionary.Type.FOREST))
+							.collect(Collectors.toSet()));
+		}
+		registry.register(iceWraith.build());
 
 		registry.register(createEntry(EntityLightningWraith.class, 	"lightning_wraith", 	TrackingType.LIVING).egg(0x35424b, 0x27b9d9)
 				.spawn(EnumCreatureType.MONSTER, Wizardry.settings.lightningWraithSpawnRate, 1, 1, ForgeRegistries.BIOMES.getValuesCollection().stream()

@@ -268,9 +268,9 @@ public interface ISummonedCreature extends IEntityAdditionalSpawnData, IEntityOw
 	 * very little point in doing that since anything extra could just be added to writeEntityToNBT anyway.
 	 */
 	default void writeNBTDelegate(NBTTagCompound tagcompound){
-		if(this.getCaster() != null){
-			tagcompound.setUniqueId("casterUUID", this.getCaster().getUniqueID());
-		}
+		// The owner may be offline or in an unloaded chunk when the creature is saved.
+		UUID ownerId = getOwnerId();
+		if(ownerId != null) tagcompound.setUniqueId("casterUUID", ownerId);
 		tagcompound.setInteger("lifetime", getLifetime());
 	}
 
@@ -279,7 +279,8 @@ public interface ISummonedCreature extends IEntityAdditionalSpawnData, IEntityOw
 	 * very little point in doing that since anything extra could just be added to readEntityFromNBT anyway.
 	 */
 	default void readNBTDelegate(NBTTagCompound tagcompound){
-		this.setOwnerId(tagcompound.getUniqueId("casterUUID"));
+		// getUniqueId returns the all-zero UUID for a missing tag. Wild creatures must stay ownerless on reload.
+		this.setOwnerId(tagcompound.hasUniqueId("casterUUID") ? tagcompound.getUniqueId("casterUUID") : null);
 		this.setLifetime(tagcompound.getInteger("lifetime"));
 	}
 

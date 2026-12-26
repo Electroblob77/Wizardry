@@ -1,0 +1,29 @@
+{
+    "pools": [
+        {
+            "name": "icy_crystal",
+            "conditions": [
+                {
+                    "condition": "killed_by_player"
+                },
+                {
+                    "condition": "random_chance",
+                    "chance": 0.25
+                }
+            ],
+            "rolls": 1,
+            "entries": [
+                {
+                    "type": "item",
+                    "name": "ebwizardry:magic_crystal",
+                    "functions": [
+                        {
+                            "function": "set_data",
+                            "data": 2
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

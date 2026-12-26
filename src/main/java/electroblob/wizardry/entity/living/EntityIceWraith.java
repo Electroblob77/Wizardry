@@ -3,7 +3,9 @@ package electroblob.wizardry.entity.living;
 import electroblob.wizardry.Wizardry;
 import electroblob.wizardry.client.DrawingUtils;
 import electroblob.wizardry.registry.Spells;
+import electroblob.wizardry.registry.WizardryLoot;
 import electroblob.wizardry.registry.WizardrySounds;
+import electroblob.wizardry.util.BlockUtils;
 import electroblob.wizardry.util.ParticleBuilder;
 import electroblob.wizardry.util.ParticleBuilder.Type;
 import electroblob.wizardry.util.SpellModifiers;
@@ -15,7 +17,10 @@ import net.minecraft.init.MobEffects;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.World;
 import net.minecraftforge.event.entity.living.LivingSpawnEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -194,16 +199,37 @@ public class EntityIceWraith extends EntityBlazeMinion {
 	}
 
 	@Override
-	public boolean getCanSpawnHere(){
-		return super.getCanSpawnHere() && this.isValidLightLevel();
+	protected boolean canDropLoot(){
+		// Dispenser summons have a lifetime but no owner.
+		return getOwnerId() == null && getLifetime() <= 0;
+	}
+
+	@Override
+	protected int getExperiencePoints(EntityPlayer player){
+		return canDropLoot() ? 5 : 0;
+	}
+
+	@Override
+	protected ResourceLocation getLootTable(){
+		return canDropLoot() ? WizardryLoot.ICE_WRAITH_LOOT_TABLE : null;
+	}
+
+	@Override
+	protected boolean isValidLightLevel(){
+		// EntityBlaze ignores light, so restore the normal EntityMob checks for natural spawns.
+		BlockPos pos = new BlockPos(posX, getEntityBoundingBox().minY, posZ);
+		return world.getLightFor(EnumSkyBlock.SKY, pos) <= rand.nextInt(32)
+				&& BlockUtils.getLightLevel(world, pos) <= rand.nextInt(8);
 	}
 
 	@SubscribeEvent
 	public static void onCheckSpawnEvent(LivingSpawnEvent.CheckSpawn event){
-		// We have no way of checking if it's a spawner in getCanSpawnHere() so this has to be done here instead
-		if(event.getEntityLiving() instanceof EntityLightningWraith && !event.isSpawner()){
-			if(!ArrayUtils.contains(Wizardry.settings.mobSpawnDimensions, event.getWorld().provider.getDimension()))
-				event.setResult(Event.Result.DENY);
+		if(!(event.getEntityLiving() instanceof EntityIceWraith) || event.isSpawner()) return;
+
+		EntityIceWraith wraith = (EntityIceWraith)event.getEntityLiving();
+		if(!ArrayUtils.contains(Wizardry.settings.mobSpawnDimensions, event.getWorld().provider.getDimension())
+				|| (Wizardry.settings.iceWraithsRequireDarkness && !wraith.isValidLightLevel())){
+			event.setResult(Event.Result.DENY);
 		}
 	}
 

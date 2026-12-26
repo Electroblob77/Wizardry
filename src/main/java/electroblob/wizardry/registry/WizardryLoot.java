@@ -54,6 +54,7 @@ public final class WizardryLoot {
 			.map(e -> new ResourceLocation(Wizardry.MODID, "gameplay/imbuement_altar/ruined_spell_book_" + e.getName()))
 			.toArray(ResourceLocation[]::new);
 
+	public static final ResourceLocation ICE_WRAITH_LOOT_TABLE = new ResourceLocation(Wizardry.MODID, "entities/ice_wraith");
 	private static final ResourceLocation MOB_ADDITIONS_LOOT_TABLE = new ResourceLocation(Wizardry.MODID, "entities/mob_additions");
 	private static final ResourceLocation EVIL_WIZARD_LOOT_TABLE = new ResourceLocation(Wizardry.MODID, "entities/evil_wizard");
 
@@ -114,6 +115,7 @@ public final class WizardryLoot {
 		LootTableList.register(new ResourceLocation(Wizardry.MODID, "subsets/rare_artefacts"));
 		LootTableList.register(new ResourceLocation(Wizardry.MODID, "subsets/epic_artefacts"));
 		LootTableList.register(new ResourceLocation(Wizardry.MODID, "entities/evil_wizard"));
+		LootTableList.register(ICE_WRAITH_LOOT_TABLE);
 		LootTableList.register(new ResourceLocation(Wizardry.MODID, "entities/mob_additions"));
 		LootTableList.register(new ResourceLocation(Wizardry.MODID, "gameplay/fishing/junk_additions"));
 		LootTableList.register(new ResourceLocation(Wizardry.MODID, "gameplay/fishing/treasure_additions"));

@@ -297,8 +297,10 @@ public final class Settings {
 	public int[] mobSpawnDimensions = {0};
 	/** <b>[Server-only]</b> Spawn rate for naturally-spawned evil wizards; higher numbers mean more evil wizards will spawn. */
 	public int evilWizardSpawnRate = 3;
-	/** <b>[Server-only]</b> Spawn rate for naturally-spawned evil wizards; higher numbers mean more evil wizards will spawn. */
-	public int iceWraithSpawnRate = 3;
+	/** <b>[Server-only]</b> Relative spawn weight for wild ice wraiths. Zero disables natural spawning. */
+	public int iceWraithSpawnRate = 1;
+	/** <b>[Server-only]</b> Whether wild ice wraiths follow the usual hostile mob light restrictions. */
+	public boolean iceWraithsRequireDarkness = true;
 	/** <b>[Server-only]</b> Spawn rate for naturally-spawned evil wizards; higher numbers mean more evil wizards will spawn. */
 	public int lightningWraithSpawnRate = 1;
 	/** <b>[Server-only]</b> List of registry names of biomes in which wizardry's hostile mobs cannot spawn. */
@@ -1167,13 +1169,20 @@ public final class Settings {
 		evilWizardSpawnRate = property.getInt();
 		propOrder.add(property.getName());
 
-		property = config.get(DIFFICULTY_CATEGORY, "iceWraithSpawnRate", 3,
-				"Spawn rate for naturally-spawned ice wraiths; higher numbers mean more ice wraiths will spawn. 5 is equivalent to witches, 100 is equivalent to zombies, skeletons and creepers. Set to 0 to disable ice wraith spawning entirely.",
+		property = config.get(DIFFICULTY_CATEGORY, "iceWraithSpawnRate", 1,
+				"Relative spawn weight for ice wraiths in snowy, non-forest biomes. Higher values make encounters more frequent. Set to 0 to disable natural spawns without affecting summons or spawners.",
 				0, 100);
 		property.setLanguageKey("config." + Wizardry.MODID + ".ice_wraith_spawn_rate");
 		Wizardry.proxy.setToNumberSliderEntry(property);
 		property.setRequiresMcRestart(true);
 		iceWraithSpawnRate = property.getInt();
+		propOrder.add(property.getName());
+
+		property = config.get(DIFFICULTY_CATEGORY, "iceWraithsRequireDarkness", true,
+				"Use normal hostile mob light limits for natural ice wraith spawns. Turn off to allow spawning even in daylight.");
+		property.setLanguageKey("config." + Wizardry.MODID + ".ice_wraiths_require_darkness");
+		Wizardry.proxy.setToNamedBooleanEntry(property);
+		iceWraithsRequireDarkness = property.getBoolean();
 		propOrder.add(property.getName());
 
 		property = config.get(DIFFICULTY_CATEGORY, "lightningWraithSpawnRate", 1,
