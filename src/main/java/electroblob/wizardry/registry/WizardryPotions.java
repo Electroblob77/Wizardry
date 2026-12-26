@@ -39,6 +39,7 @@ public final class WizardryPotions {
 	public static final Potion fireskin = placeholder();
 	public static final Potion ice_shroud = placeholder();
 	public static final Potion static_aura = placeholder();
+	public static final Potion static_grip = placeholder();
 	public static final Potion decay = placeholder();
 	public static final Potion sixth_sense = placeholder();
 	public static final Potion arcane_jammer = placeholder();
@@ -176,6 +177,7 @@ public final class WizardryPotions {
 
 		registerPotion(registry, "frost_step", new PotionFrostStep(false, 0).setBeneficial());
 		registerPotion(registry, "ice_skate", new PotionIceSkate().setBeneficial());
+		registerPotion(registry, "static_grip", new PotionStaticGrip().setBeneficial());
 
 		registerPotion(registry, "mark_of_sacrifice", new PotionMagicEffect(true, 0xe90e48,
 				new ResourceLocation(Wizardry.MODID, "textures/gui/potion_icons/mark_of_sacrifice.png")));

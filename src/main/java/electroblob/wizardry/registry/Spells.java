@@ -115,6 +115,7 @@ public final class Spells {
 	public static final Spell lightning_bolt = placeholder();
 	public static final Spell summon_lightning_wraith = placeholder();
 	public static final Spell static_aura = placeholder();
+	public static final Spell static_grip = placeholder();
 	public static final Spell lightning_disc = placeholder();
 	public static final Spell mind_control = placeholder();
 	public static final Spell summon_wither_skeleton = placeholder();
@@ -335,6 +336,7 @@ public final class Spells {
 		registry.register(new LightningBolt());
 		registry.register(new SpellMinion<>("summon_lightning_wraith", EntityLightningWraith::new).soundValues(1, 1.1f, 0.2f));
 		registry.register(new SpellBuff("static_aura", 0, 0.5f, 0.7f, () -> WizardryPotions.static_aura).addProperties(Spell.DAMAGE).soundValues(1, 1.6f, 0.4f));
+		registry.register(new SpellBuff("static_grip", 0.2f, 0.9f, 1, () -> WizardryPotions.static_grip).soundValues(0.6f, 1.3f, 0.2f));
 		registry.register(new SpellProjectile<>("lightning_disc", EntityLightningDisc::new).addProperties(Spell.DAMAGE, Spell.SEEKING_STRENGTH).soundValues(1, 0.95f, 0.3f));
 		registry.register(new MindControl());
 		registry.register(new SummonWitherSkeleton());

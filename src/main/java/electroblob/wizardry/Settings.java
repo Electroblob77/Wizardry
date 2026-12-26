@@ -482,6 +482,7 @@ public final class Settings {
 	public boolean useShaders = true;
 	/** <b>[Client-only]</b> Whether to use the screen shake effect for certain spells. */
 	public boolean screenShake = true;
+	public boolean staticGripCamera = true;
 	/** <b>[Client-only]</b> Whether to use the screen blink effect for teleportation spells. */
 	public boolean blinkEffect = true;
 	/** <b>[Client-only]</b> Whether to use spellcasting animations for players. */
@@ -1786,6 +1787,12 @@ public final class Settings {
 		property.setLanguageKey("config." + Wizardry.MODID + ".screen_shake");
 		Wizardry.proxy.setToNamedBooleanEntry(property);
 		screenShake = property.getBoolean();
+		propOrder.add(property.getName());
+
+		property = config.get(CLIENT_CATEGORY, "staticGripCamera", true, "Rotate the camera while walking on walls with Static Grip.");
+		property.setLanguageKey("config." + Wizardry.MODID + ".static_grip_camera");
+		Wizardry.proxy.setToNamedBooleanEntry(property);
+		staticGripCamera = property.getBoolean();
 		propOrder.add(property.getName());
 
 		property = config.get(CLIENT_CATEGORY, "blinkEffect", true, "Whether to use the screen blink effect for teleportation spells.");
