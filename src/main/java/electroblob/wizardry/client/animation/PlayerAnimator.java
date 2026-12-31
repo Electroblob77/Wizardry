@@ -189,10 +189,10 @@ public class PlayerAnimator {
 
 							if(model != previous){
 
-								if(!models.contains(model)){ // Ignore models that are already in the list (including the layers' own defaults)
+								if(model != null && !models.contains(model)){ // Ignore models that are already in the list (including the layers' own defaults)
+									ModelRendererExtended.wrap(model);
 									models.add(model);
 									lazyModels.add(model);
-									ModelRendererExtended.wrap(model);
 								}
 
 								// Some armour mods return a brand new model instance every time instead of a cached one; if the
@@ -201,6 +201,7 @@ public class PlayerAnimator {
 								// that were lazy-loaded here are ever removed though - the layers' own default models are
 								// registered up front and shared between several slots - and only once no slot is using them.
 								if(previous != null && lazyModels.contains(previous) && !isStillTracked(trackedByLayer, previous)){
+									resetModelRotations(previous);
 									models.remove(previous);
 									lazyModels.remove(previous);
 								}
@@ -235,9 +236,22 @@ public class PlayerAnimator {
 	/** Returns true if the given model is still the tracked armour model for any slot of any of the given armour layers. */
 	private static boolean isStillTracked(Map<LayerRenderer<? extends EntityLivingBase>, Map<EntityEquipmentSlot, ModelBiped>> trackedByLayer, ModelBiped model){
 		for(Map<EntityEquipmentSlot, ModelBiped> slots : trackedByLayer.values()){
-			if(slots.containsValue(model)) return true;
+			for(ModelBiped tracked : slots.values()){
+				if(tracked == model) return true;
+			}
 		}
 		return false;
+	}
+
+	/** Resets the rotation of all wrapped parts in the given model. */
+	private static void resetModelRotations(ModelBiped model){
+		if(model.boxList == null) return;
+		for(ModelRenderer box : model.boxList){ // For ModelPlayer, this will include the second layer
+			// Some models have extra boxes, they (probably) don't need wrapping but we need this check!
+			if(box instanceof ModelRendererExtended){
+				((ModelRendererExtended)box).resetRotation();
+			}
+		}
 	}
 
 	/** Rotates the second layer boxes of the given (wrapped) player model to match the first layer. */
@@ -288,12 +302,7 @@ public class PlayerAnimator {
 
 		if(models != null){
 			for(ModelBiped model : models){
-				for(ModelRenderer box : model.boxList){ // For ModelPlayer, this will include the second layer
-					// Some models have extra boxes, they (probably) don't need wrapping but we need this check!
-					if(box instanceof ModelRendererExtended){
-						((ModelRendererExtended)box).resetRotation();
-					}
-				}
+				resetModelRotations(model);
 			}
 		}
 
