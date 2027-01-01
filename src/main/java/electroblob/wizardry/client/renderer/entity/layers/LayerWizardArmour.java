@@ -20,8 +20,8 @@ import java.util.List;
 public class LayerWizardArmour extends LayerBipedArmor {
 
 	private final ModelWizard wizardModel;
-	/** The armour models that were posed for the wizard currently being rendered. */
-	private final List<ModelBiped> posedModels = new ArrayList<>();
+	/** The armour model parts that were posed for the wizard currently being rendered. */
+	private final List<ModelRendererExtended> posedParts = new ArrayList<>();
 
 	public LayerWizardArmour(RenderLivingBase<?> renderer, ModelWizard wizardModel){
 		super(renderer);
@@ -34,12 +34,11 @@ public class LayerWizardArmour extends LayerBipedArmor {
 		super.doRenderLayer(wizard, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
 
 		// Armour models are shared with everything else that wears the same armour, so they must be reset afterwards
-		for(ModelBiped model : posedModels){
-			((ModelRendererExtended)model.bipedRightArm).resetRotation();
-			((ModelRendererExtended)model.bipedLeftArm).resetRotation();
+		for(ModelRendererExtended part : posedParts){
+			part.resetRotation();
 		}
 
-		posedModels.clear();
+		posedParts.clear();
 	}
 
 	@Override
@@ -47,18 +46,19 @@ public class LayerWizardArmour extends LayerBipedArmor {
 
 		ModelBiped model = super.getArmorModelHook(wizard, stack, slot, defaultModel);
 
-		if(wizardModel.isCasting()){
+		if(wizardModel.isCasting() && model != null && model.boxList != null){
 			model.bipedRightArm = copyRotation(model, model.bipedRightArm, wizardModel.bipedRightArm);
 			model.bipedLeftArm = copyRotation(model, model.bipedLeftArm, wizardModel.bipedLeftArm);
-			posedModels.add(model);
 		}
 
 		return model;
 	}
 
-	private static ModelRenderer copyRotation(ModelBiped model, ModelRenderer box, ModelRenderer source){
+	private ModelRenderer copyRotation(ModelBiped model, ModelRenderer box, ModelRenderer source){
+		if(box == null) return null;
 		ModelRendererExtended wrapped = ModelRendererExtended.wrap(model, box);
 		wrapped.setRotation(source.rotateAngleX, source.rotateAngleY, source.rotateAngleZ);
+		posedParts.add(wrapped);
 		return wrapped;
 	}
 

@@ -34,6 +34,12 @@ public class ModelRendererExtended extends ModelRenderer {
 	private ModelRendererExtended(ModelBase baseModel, ModelRenderer delegate){
 		super(baseModel, delegate.boxName);
 		this.delegate = delegate;
+		this.syncFromDelegate();
+		this.resetRotation();
+	}
+
+	/** Copies mutable public fields from the wrapped delegate so this wrapper stays in sync with it. */
+	private void syncFromDelegate(){
 		// Copy over any public fields that might get changed
 		this.textureWidth = delegate.textureWidth;
 		this.textureHeight = delegate.textureHeight;
@@ -44,28 +50,52 @@ public class ModelRendererExtended extends ModelRenderer {
 		this.rotationPointZ = delegate.rotationPointZ;
 		this.cubeList = delegate.cubeList;
 		this.childModels = delegate.childModels;
-		this.resetRotation();
 	}
 
 	// Static initialisers
 
 	/**
-	 * Replaces the given part of the given {@link ModelBase} with a new {@code ModelRendererExtended} that wraps the
+	 * Replaces the given part of the given {@link ModelBase} with a {@code ModelRendererExtended} that wraps the
 	 * original part. This method takes care of modifying the model's box list, but <b>is unable to change any
 	 * individual {@link ModelRenderer} fields</b> - this method instead returns the resulting
 	 * {@code ModelRendererExtended} to be assigned to the appropriate field.
 	 * @param model The model whose part is to be wrapped
-	 * @param box The part of the model to wrap, must belong to the above model
+	 * @param box The part of the model to wrap
 	 * @return The resulting wrapped model part, this should be assigned to the appropriate part field in the model. If
-	 * the given model part was already wrapped, this method simply returns it unchanged.
-	 * @throws IllegalArgumentException if the given box does not belong to the given model
+	 * the given model part was already wrapped (either directly or by an existing wrapper in {@code model.boxList}),
+	 * this method returns the existing wrapper without allocating a new one. Returns {@code null} if {@code box} is
+	 * {@code null}.
 	 */
 	public static ModelRendererExtended wrap(ModelBase model, ModelRenderer box){
+		if(box == null) return null;
 		if(box instanceof ModelRendererExtended) return (ModelRendererExtended)box; // Ignore already-wrapped parts
-		ModelRendererExtended wrapper = new ModelRendererExtended(model, box);
+
+		// Reuse any existing wrapper for this delegate in model.boxList. Some armour models (e.g. Construct's Armory,
+		// Botania) reassign their biped fields back to the raw parts inside render(), and other models share the same
+		// part across multiple fields; reusing the existing wrapper avoids crashing and prevents boxList growth when
+		// lazy-loaded armour models are dropped and re-added (issue #922).
+		for(ModelRenderer existing : model.boxList){
+			if(existing instanceof ModelRendererExtended && ((ModelRendererExtended)existing).delegate == box){
+				ModelRendererExtended wrapper = (ModelRendererExtended)existing;
+				wrapper.syncFromDelegate();
+				wrapper.resetRotation();
+				return wrapper;
+			}
+		}
+
 		int index = model.boxList.indexOf(box);
-		if(index < 0) throw new IllegalArgumentException(String.format("The given ModelRenderer %s does not belong to the given model %s", box, model));
-		model.boxList.set(index, wrapper); // I doubt the order matters but we may as well put it at the same index
+		ModelRendererExtended wrapper = new ModelRendererExtended(model, box);
+
+		if(index >= 0){
+			// The ModelRenderer super constructor appends wrapper to model.boxList; remove that trailing entry and
+			// replace the original part in place so boxList does not grow or accumulate duplicates.
+			int lastIndex = model.boxList.size() - 1;
+			if(lastIndex >= 0 && model.boxList.get(lastIndex) == wrapper){
+				model.boxList.remove(lastIndex);
+			}
+			model.boxList.set(index, wrapper); // I doubt the order matters but we may as well put it at the same index
+		}
+
 		return wrapper;
 	}
 
@@ -75,6 +105,7 @@ public class ModelRendererExtended extends ModelRenderer {
 	 * be wrapped.
 	 */
 	public static void wrap(ModelBiped model){
+		if(model == null || model.boxList == null) return;
 		// MMmmmmmm wraps
 		model.bipedHead = wrap(model, model.bipedHead);
 		model.bipedBody = wrap(model, model.bipedBody);
@@ -99,6 +130,7 @@ public class ModelRendererExtended extends ModelRenderer {
 	 * player skin overlays.
 	 */
 	public static boolean isWrapped(ModelBiped model){
+		if(model == null) return false;
 
 		boolean flag = true;
 
